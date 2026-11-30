@@ -200,6 +200,8 @@ td.ja.isconfirmed::after{content:"確定";font-size:10px;color:var(--reuse);marg
 .fropts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
 .frscope{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;}
 .frscope select{padding:4px 6px;border:1px solid var(--hairline-strong);border-radius:6px;background:var(--ground);color:var(--ink);font:inherit;font-size:12px;}
+.frchk{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap;}
+.frchk input{cursor:pointer;margin:0;width:auto;}
 .minibtn:disabled,.frpanel input:disabled{opacity:.45;cursor:not-allowed;}
 .frnote{color:var(--faint);font-size:11.5px;}
 .frbtns{display:flex;flex-wrap:wrap;gap:6px;}
@@ -480,8 +482,8 @@ body.spellon .spellbtn{display:inline-flex;}
       <label class="frrow"><span class="frlab">置換後</span><input id="rep" type="text" placeholder="置換後の訳文（正規表現 ON で $1 等の後方参照可）" aria-label="置換後の訳文"></label>
       <div class="fropts">
         <label class="frscope">対象 <select id="fscope" title="検索・ハイライト・件数・前後ナビの対象フィールド（置換は常に訳文）"><option value="target">訳文 (Target)</option><option value="source">原文 (Source)</option><option value="both">両方</option></select></label>
-        <button type="button" class="fbtn" id="rxbtn" aria-pressed="false" title="正規表現（例: \d+% ／ 設定|構成 ／ ます。$）。OFF は通常の部分一致">.*</button>
-        <button type="button" class="fbtn" id="csbtn" aria-pressed="false" title="大文字小文字を区別する">Aa</button>
+        <label class="frchk" title="正規表現で検索（例: \d+% ／ 設定|構成 ／ 行末 ます。$）。OFF は通常の部分一致"><input type="checkbox" id="rxchk"> 正規表現</label>
+        <label class="frchk" title="大文字小文字を区別する（英字の大小を区別）"><input type="checkbox" id="cschk"> 大文字小文字を区別</label>
         <span class="frnote">置換対象＝訳文のみ</span>
         <span class="findcount" id="findcount"></span>
       </div>
@@ -915,16 +917,15 @@ document.getElementById("q").addEventListener("input",e=>{state.q=e.target.value
   function openPanel(focusRep){panel.hidden=false;try{syncScopeUI();}catch(e){}
     var t=document.getElementById(focusRep?"rep":"fq");if(t){t.focus();if(t.select)t.select();}}
   function closePanel(){panel.hidden=true;}
-  function tog(btnId,key,prop){
-    var b=document.getElementById(btnId);if(!b)return;
-    b.setAttribute("aria-pressed",String(state[prop]));
-    b.addEventListener("click",function(){state[prop]=!state[prop];
-      b.setAttribute("aria-pressed",String(state[prop]));
+  function tog(chkId,key,prop){
+    var b=document.getElementById(chkId);if(!b)return;
+    b.checked=!!state[prop];
+    b.addEventListener("change",function(){state[prop]=b.checked;
       try{localStorage.setItem(key,state[prop]?"1":"0");}catch(e){}
       render();});
   }
-  tog("rxbtn","kotonoha-fr-rx","frx");
-  tog("csbtn","kotonoha-fr-cs","fcs");
+  tog("rxchk","kotonoha-fr-rx","frx");
+  tog("cschk","kotonoha-fr-cs","fcs");
   var scp=document.getElementById("fscope");
   if(scp){scp.value=state.fscope;scp.addEventListener("change",function(){state.fscope=scp.value;
     try{localStorage.setItem("kotonoha-fr-scope",state.fscope);}catch(e){}
