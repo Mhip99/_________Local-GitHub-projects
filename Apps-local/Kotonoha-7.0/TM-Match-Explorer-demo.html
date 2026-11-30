@@ -177,20 +177,30 @@ td.ja.isconfirmed::after{content:"確定";font-size:10px;color:var(--reuse);marg
 .confcount{font-size:12.5px;color:var(--reuse);font-family:"IBM Plex Mono",monospace;font-weight:600;}
 .minibtn{background:var(--surface);border:1px solid var(--hairline-strong);color:var(--muted);border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;}
 .minibtn:hover{border-color:var(--reuse);color:var(--ink);}
-/* 検索オプション・検索/置換バー・一致ハイライト */
-.findopts{display:inline-flex;align-items:center;gap:6px;}
-.fbtn{background:var(--surface);border:1px solid var(--hairline-strong);color:var(--muted);border-radius:7px;padding:6px 9px;font:inherit;font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;}
+/* 検索と置換ポップアップ・一致ハイライト */
+.search input.bad,.frpanel input.bad{border-color:#d33!important;outline-color:#d33!important;}
+.fbtn{background:var(--surface);border:1px solid var(--hairline-strong);color:var(--muted);border-radius:7px;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;}
 .fbtn:hover{border-color:var(--reuse);color:var(--ink);}
 .fbtn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent);}
-.findcount{color:var(--muted);font-size:12px;white-space:nowrap;}
-.search input.bad{border-color:#d33!important;outline-color:#d33!important;}
-.findbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--ground);
-  padding:6px 0 8px;border-bottom:1px solid var(--hairline);margin:0 0 6px;}
-.findbar[hidden]{display:none;}
-.findbar .fblab{color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap;}
-.findbar input{flex:1;min-width:180px;padding:7px 10px;border:1px solid var(--hairline-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;}
-.findbar input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
-.findstat{color:var(--muted);font-size:12px;white-space:nowrap;}
+.findcount{color:var(--muted);font-size:12px;white-space:nowrap;margin-left:auto;}
+.frpanel{position:fixed;top:72px;right:28px;z-index:60;width:360px;max-width:calc(100vw - 24px);
+  background:var(--surface);border:1px solid var(--hairline-strong);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.28);}
+.frpanel[hidden]{display:none;}
+.frhd{display:flex;align-items:center;justify-content:space-between;cursor:move;
+  padding:9px 12px;border-bottom:1px solid var(--hairline);border-radius:12px 12px 0 0;background:var(--ground);}
+.frtitle{font-weight:700;font-size:13px;color:var(--ink);}
+.frclose{background:none;border:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:0 4px;}
+.frclose:hover{color:var(--ink);}
+.frbody{padding:11px 12px 12px;display:flex;flex-direction:column;gap:9px;}
+.frrow{display:flex;align-items:center;gap:8px;}
+.frlab{flex:0 0 48px;color:var(--muted);font-size:12.5px;font-weight:600;}
+.frpanel input[type=text]{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--hairline-strong);
+  border-radius:8px;background:var(--ground);color:var(--ink);font:inherit;font-size:13px;}
+.frpanel input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.fropts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.frnote{color:var(--faint);font-size:11.5px;}
+.frbtns{display:flex;flex-wrap:wrap;gap:6px;}
+.findstat{color:var(--muted);font-size:12px;min-height:16px;}
 mark.mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px;}
 mark.mark-cur{background:#ff9f45;color:#000;box-shadow:0 0 0 1px #d87400;border-radius:2px;padding:0 1px;}
 :root[data-theme="dark"] mark.mark{background:#6b5a1a;color:#fff;}
@@ -433,14 +443,9 @@ body.spellon .spellbtn{display:inline-flex;}
   <div class="controls">
     <label class="search">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="q" type="search" placeholder="英文・訳文を検索…" aria-label="Search segments">
+      <input id="q" type="search" placeholder="英文・訳文で絞り込み…" aria-label="一覧の絞り込み">
     </label>
-    <div class="findopts" role="group" aria-label="検索オプション">
-      <button type="button" class="fbtn" id="rxbtn" aria-pressed="false" title="正規表現で検索（例: \d+% ／ 設定|構成 ／ ます。$）。OFF は通常の部分一致">.*</button>
-      <button type="button" class="fbtn" id="csbtn" aria-pressed="false" title="大文字小文字を区別する">Aa</button>
-      <button type="button" class="minibtn" id="findtoggle" title="検索・置換バーを開閉（訳文のすべて検索・置換）">検索・置換 ▾</button>
-      <span class="findcount" id="findcount"></span>
-    </div>
+    <button type="button" class="minibtn" id="findtoggle" title="検索と置換（Ctrl+F / Ctrl+H）：正規表現・すべて検索・訳文の置換をポップアップで">🔍 検索と置換</button>
     <div class="seg" id="catseg" role="group" aria-label="区分フィルター">
       <button data-cat="all" aria-pressed="true">すべて</button>
       <button data-cat="Reused" aria-pressed="false">Pre-Trans.</button>
@@ -465,15 +470,26 @@ body.spellon .spellbtn{display:inline-flex;}
     <div class="count" id="count"></div>
   </div>
 
-  <div class="findbar" id="findbar" hidden>
-    <span class="fblab">置換（訳文のみ）:</span>
-    <input id="rep" type="text" placeholder="置換後の訳文（正規表現 ON のとき $1 等の後方参照が使えます）" aria-label="置換後の訳文">
-    <button type="button" class="minibtn" id="findprev" title="前の一致へ（訳文）">‹ 前へ</button>
-    <button type="button" class="minibtn" id="findnext" title="次の一致へ（訳文）">次へ ›</button>
-    <button type="button" class="minibtn" id="findall" title="訳文の一致をすべてハイライトして先頭へ">すべて検索</button>
-    <button type="button" class="minibtn" id="repone" title="現在の一致を置換して次へ（訳文のみ）">置換して次へ</button>
-    <button type="button" class="minibtn" id="repall" title="表示中セグメントの訳文をすべて置換（件数を確認してから実行）">すべて置換（表示中）</button>
-    <span class="findstat" id="findstat"></span>
+  <div class="frpanel" id="frpanel" hidden role="dialog" aria-label="検索と置換">
+    <div class="frhd" id="frhd"><span class="frtitle">検索と置換</span><button type="button" class="frclose" id="frclose" title="閉じる (Esc)">×</button></div>
+    <div class="frbody">
+      <label class="frrow"><span class="frlab">検索語</span><input id="fq" type="text" placeholder="検索する語（原文/TM/訳文を走査）" aria-label="検索語"></label>
+      <label class="frrow"><span class="frlab">置換後</span><input id="rep" type="text" placeholder="置換後の訳文（正規表現 ON で $1 等の後方参照可）" aria-label="置換後の訳文"></label>
+      <div class="fropts">
+        <button type="button" class="fbtn" id="rxbtn" aria-pressed="false" title="正規表現（例: \d+% ／ 設定|構成 ／ ます。$）。OFF は通常の部分一致">.*</button>
+        <button type="button" class="fbtn" id="csbtn" aria-pressed="false" title="大文字小文字を区別する">Aa</button>
+        <span class="frnote">置換対象＝訳文のみ</span>
+        <span class="findcount" id="findcount"></span>
+      </div>
+      <div class="frbtns">
+        <button type="button" class="minibtn" id="findprev" title="前の一致へ（訳文）">‹ 前へ</button>
+        <button type="button" class="minibtn" id="findnext" title="次の一致へ（訳文）">次へ ›</button>
+        <button type="button" class="minibtn" id="findall" title="訳文の一致をすべてハイライトして先頭へ">すべて検索</button>
+        <button type="button" class="minibtn" id="repone" title="現在の一致を置換して次へ（訳文のみ）">置換して次へ</button>
+        <button type="button" class="minibtn" id="repall" title="表示中セグメントの訳文をすべて置換（件数を確認してから実行）">すべて置換（表示中）</button>
+      </div>
+      <div class="findstat" id="findstat"></div>
+    </div>
   </div>
 
   <div class="worklayout">
@@ -582,9 +598,9 @@ function insertChipAt(field,ph){const s=SEG[+field.getAttribute("data-i")];field
   else{field.appendChild(chip);}
   saveJaField(field);}
 
-const state={cat:"all",bands:new Set(),q:"",rx:false,cs:false,editMode:false,editedOnly:false,confirmedOnly:false,qaOnly:false};
-try{if(localStorage.getItem("kotonoha-find-rx")==="1")state.rx=true;}catch(e){}
-try{if(localStorage.getItem("kotonoha-find-cs")==="1")state.cs=true;}catch(e){}
+const state={cat:"all",bands:new Set(),q:"",fq:"",frx:false,fcs:false,editMode:false,editedOnly:false,confirmedOnly:false,qaOnly:false};
+try{if(localStorage.getItem("kotonoha-fr-rx")==="1")state.frx=true;}catch(e){}
+try{if(localStorage.getItem("kotonoha-fr-cs")==="1")state.fcs=true;}catch(e){}
 const ART=((document.querySelector(".filepill")||{}).textContent||"export").replace("DEMO","").trim();
 const LSKEY="tmx-edits:"+ART;
 const LSKEY_C="tmx-confirms:"+ART;
@@ -711,33 +727,34 @@ function renderChips(){
     `<button class="chip" data-band="${b}" aria-pressed="false">${b}</button>`).join("");
 }
 
-/* ===== 検索（正規表現・大文字小文字）＋すべて検索＋置換（訳文のみ） =====
-   - 検索一致判定とフィルターは passFilter() に一本化（render / visibleIndices 共通）。
-   - ハイライト/件数/ナビ/置換は訳文（td.ja）の一致を対象。ハイライトはテキストノード走査で
-     チップ({n})・編集欄(.jaedit)を壊さない。置換は {n} を保護し、タグ集合が変わる場合はスキップ。 */
+/* ===== 検索と置換（Excel 風ポップアップ #frpanel） =====
+   - 操作行の #q は「一覧の絞り込み（プレーン部分一致）」専用。正規表現/すべて検索/置換は
+     ポップアップが担当（検索語=#fq / 置換後=#rep）。passFilter()＝絞り込み共通。
+   - ハイライト/件数/ナビ/置換は訳文（td.ja）の一致を対象。テキストノード走査でチップ({n})・
+     編集欄(.jaedit)を壊さない。置換は {n} を保護し、タグ集合が変わる場合はスキップ。 */
 let _findErr=false;
 function reEsc(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
-function currentRe(){
-  const inp=document.getElementById("q");
-  if(!state.q){_findErr=false;if(inp)inp.classList.remove("bad");return null;}
-  const flags=state.cs?"g":"gi";
-  try{const re=state.rx?new RegExp(state.q,flags):new RegExp(reEsc(state.q),flags);
+function findRe(){
+  const inp=document.getElementById("fq");
+  if(!state.fq){_findErr=false;if(inp)inp.classList.remove("bad");return null;}
+  const flags=state.fcs?"g":"gi";
+  try{const re=state.frx?new RegExp(state.fq,flags):new RegExp(reEsc(state.fq),flags);
     _findErr=false;if(inp)inp.classList.remove("bad");return re;}
   catch(e){_findErr=true;if(inp)inp.classList.add("bad");return null;}
 }
-function passFilter(s,idx,re){
+function passFilter(s,idx){
   if(state.cat!=="all"&&s.cat!==state.cat)return false;
   if(state.bands.size&&!state.bands.has(s.b))return false;
   if(state.editedOnly&&!(idx in edits))return false;
   if(state.confirmedOnly&&!(idx in confirms))return false;
   if(state.qaOnly&&!qaFlag(idx))return false;
-  if(state.q){ if(_findErr)return false;
-    if(re){re.lastIndex=0;if(!re.test(plain(s.en)+" "+s.tm+" "+plain(s.ja)))return false;} }
+  if(state.q){const q=state.q.toLowerCase();
+    if(!(plain(s.en)+" "+s.tm+" "+plain(s.ja)).toLowerCase().includes(q))return false;}
   return true;
 }
 function fstat(t){const e=document.getElementById("findstat");if(e)e.textContent=t||"";}
 function countMatches(re){
-  if(!re||!state.q||_findErr)return {occ:0,seg:0};
+  if(!re||!state.fq||_findErr)return {occ:0,seg:0};
   let occ=0,seg=0;visibleIndices().forEach(function(i){
     const rc=new RegExp(re.source,re.flags);const t=jaValue(i);let m,c=0;
     while((m=rc.exec(t))){c++;if(m[0].length===0)rc.lastIndex++;}
@@ -746,7 +763,7 @@ function countMatches(re){
 }
 function updateFindUI(re){
   const fc=document.getElementById("findcount");if(!fc)return;
-  if(!state.q){fc.textContent="";return;}
+  if(!state.fq){fc.textContent="";return;}
   if(_findErr){fc.textContent="正規表現が不正です";return;}
   const c=countMatches(re);
   fc.textContent=c.occ?(c.occ+" 件 / "+c.seg+" セグメント（訳文）"):"訳文に一致なし";
@@ -766,7 +783,7 @@ function hiliteTextNodes(el,re){
     if(found){if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));tn.parentNode.replaceChild(frag,tn);}});
 }
 function highlightVisible(re){
-  const rows=document.getElementById("rows");if(!rows||!re||!state.q||_findErr)return;
+  const rows=document.getElementById("rows");if(!rows||!re||!state.fq||_findErr)return;
   rows.querySelectorAll("td").forEach(function(td){
     if(td.classList.contains("idx")||td.classList.contains("matchcell")||td.classList.contains("confcol"))return;
     if(td.querySelector(".jaedit"))return;           // 編集欄はハイライトしない（編集干渉防止）
@@ -782,16 +799,16 @@ function setCur(k){const ms=jaMarks();ms.forEach(function(m){m.className="mark";
 function findNext(){if(!jaMarks().length){fstat("訳文に一致なし");return;}setCur(_matchPos+1);}
 function findPrev(){if(!jaMarks().length){fstat("訳文に一致なし");return;}setCur(_matchPos-1);}
 function findAll(){if(!jaMarks().length){fstat("訳文に一致なし");return;}_matchPos=-1;setCur(0);}
-function repStr(){const v=(document.getElementById("rep")||{}).value||"";return state.rx?v:v.replace(/\$/g,"$$$$");}
+function repStr(){const v=(document.getElementById("rep")||{}).value||"";return state.frx?v:v.replace(/\$/g,"$$$$");}
 function tagsSig(s){return (String(s).match(/\{\d+\}/g)||[]).join("\u0001");}
 function replaceOne(){
-  const re=currentRe();if(!re||_findErr){alert("検索語（正規表現）が無効です。");return;}
+  const re=findRe();if(!re||_findErr){alert("検索語（正規表現）が無効です。");return;}
   const rep=repStr();const ids=visibleIndices();let target=-1;
   const cm=document.querySelector("#rows td.ja mark.mark-cur")||document.querySelector("#rows td.ja mark.mark");
   if(cm){const tr=cm.closest("tr");if(tr)target=+tr.getAttribute("data-i");}
   if(target<0){for(let k=0;k<ids.length;k++){const rc=new RegExp(re.source,re.flags);if(rc.test(jaValue(ids[k]))){target=ids[k];break;}}}
   if(target<0){fstat("訳文に一致なし");return;}
-  const t=jaValue(target);const next=t.replace(new RegExp(re.source,state.cs?"":"i"),rep);  // 先頭1箇所のみ
+  const t=jaValue(target);const next=t.replace(new RegExp(re.source,state.fcs?"":"i"),rep);  // 先頭1箇所のみ
   if(tagsSig(next)!==tagsSig(t)){fstat("タグに掛かるためスキップ");findNext();return;}
   if(next!==t){ if(next===autoJa(target))delete edits[target];else edits[target]=next;
     if(target in propagated)delete propagated[target];
@@ -800,7 +817,7 @@ function replaceOne(){
   findNext();
 }
 function replaceAllVisible(){
-  const re=currentRe();if(!re||_findErr){alert("検索語（正規表現）が無効です。");return;}
+  const re=findRe();if(!re||_findErr){alert("検索語（正規表現）が無効です。");return;}
   const rep=repStr();const ids=visibleIndices();
   let totOcc=0,totSeg=0;
   ids.forEach(function(i){const rc=new RegExp(re.source,re.flags);const t=jaValue(i);let m,c=0;while((m=rc.exec(t))){c++;if(m[0].length===0)rc.lastIndex++;}if(c){totOcc+=c;totSeg++;}});
@@ -823,8 +840,7 @@ function replaceAllVisible(){
 
 function render(){
   const rows=document.getElementById("rows");
-  const _re=currentRe();
-  const list=SEG.filter((s,idx)=>passFilter(s,idx,_re));
+  const list=SEG.filter((s,idx)=>passFilter(s,idx));
   document.getElementById("count").textContent=`${list.length} / ${SEG.length} セグメント`;
   document.getElementById("empty").hidden=list.length>0;
   (function(){var qc=document.getElementById("qacount");if(qc){var n=qaCount();qc.textContent=n?(" "+n):"";}})();
@@ -857,7 +873,7 @@ function render(){
   }).join("");
   if(typeof syncConfAll==="function")syncConfAll();
   if(typeof syncRunMtBtn==="function")syncRunMtBtn();
-  try{highlightVisible(_re);updateFindUI(_re);}catch(e){}
+  try{const _sr=findRe();highlightVisible(_sr);updateFindUI(_sr);}catch(e){}
 }
 
 // events
@@ -875,8 +891,12 @@ document.getElementById("bandchips").addEventListener("click",e=>{
   render();
 });
 document.getElementById("q").addEventListener("input",e=>{state.q=e.target.value;render();});
-// 検索オプション（正規表現・大文字小文字）＋検索/置換バーの配線
+// 検索と置換ポップアップ（#frpanel）の配線
 (function(){
+  var panel=document.getElementById("frpanel");if(!panel)return;
+  function openPanel(focusRep){panel.hidden=false;
+    var t=document.getElementById(focusRep?"rep":"fq");if(t){t.focus();if(t.select)t.select();}}
+  function closePanel(){panel.hidden=true;}
   function tog(btnId,key,prop){
     var b=document.getElementById(btnId);if(!b)return;
     b.setAttribute("aria-pressed",String(state[prop]));
@@ -885,17 +905,35 @@ document.getElementById("q").addEventListener("input",e=>{state.q=e.target.value
       try{localStorage.setItem(key,state[prop]?"1":"0");}catch(e){}
       render();});
   }
-  tog("rxbtn","kotonoha-find-rx","rx");
-  tog("csbtn","kotonoha-find-cs","cs");
+  tog("rxbtn","kotonoha-fr-rx","frx");
+  tog("csbtn","kotonoha-fr-cs","fcs");
   var ft=document.getElementById("findtoggle");
-  if(ft)ft.addEventListener("click",function(){var bar=document.getElementById("findbar");if(!bar)return;
-    bar.hidden=!bar.hidden;if(!bar.hidden){var r=document.getElementById("rep");if(r)r.focus();}});
-  var map={findprev:findPrev,findnext:findNext,findall:findAll,repone:replaceOne,repall:replaceAllVisible};
-  Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("click",map[id]);});
+  if(ft)ft.addEventListener("click",function(){panel.hidden?openPanel(false):closePanel();});
+  var fc=document.getElementById("frclose");if(fc)fc.addEventListener("click",closePanel);
+  var fq=document.getElementById("fq");
+  if(fq){fq.addEventListener("input",function(e){state.fq=e.target.value;render();});
+    fq.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();if(e.shiftKey)findPrev();else findNext();}});}
   var rep=document.getElementById("rep");
   if(rep)rep.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();replaceOne();}});
-  var q=document.getElementById("q");
-  if(q)q.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();if(e.shiftKey)findPrev();else findNext();}});
+  var map={findprev:findPrev,findnext:findNext,findall:findAll,repone:replaceOne,repall:replaceAllVisible};
+  Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("click",map[id]);});
+  // Ctrl+F=検索を開く / Ctrl+H=置換を開く（置換後にフォーカス） / Esc=閉じる
+  document.addEventListener("keydown",function(e){
+    if((e.ctrlKey||e.metaKey)&&(e.key==="f"||e.key==="F")){e.preventDefault();openPanel(false);}
+    else if((e.ctrlKey||e.metaKey)&&(e.key==="h"||e.key==="H")){e.preventDefault();openPanel(true);}
+    else if(e.key==="Escape"&&!panel.hidden){closePanel();}
+  });
+  // ヘッダーのドラッグで移動
+  var hd=document.getElementById("frhd");
+  if(hd){var drag=false,dx=0,dy=0;
+    hd.addEventListener("mousedown",function(e){if(e.target&&e.target.id==="frclose")return;
+      var r=panel.getBoundingClientRect();drag=true;dx=e.clientX-r.left;dy=e.clientY-r.top;
+      panel.style.right="auto";panel.style.left=r.left+"px";panel.style.top=r.top+"px";e.preventDefault();});
+    document.addEventListener("mousemove",function(e){if(!drag)return;
+      var x=Math.max(0,Math.min(window.innerWidth-40,e.clientX-dx));
+      var y=Math.max(0,Math.min(window.innerHeight-40,e.clientY-dy));
+      panel.style.left=x+"px";panel.style.top=y+"px";});
+    document.addEventListener("mouseup",function(){drag=false;});}
 })();
 document.getElementById("deltoggle").addEventListener("change",e=>{
   document.body.classList.toggle("hide-del",!e.target.checked);
@@ -1167,8 +1205,8 @@ document.getElementById("rows").addEventListener("click",e=>{
 });
 // 現在フィルター表示中のセグメント index 一覧（確定系の共通対象）
 function visibleIndices(){
-  const _re=currentRe();const out=[];
-  SEG.forEach((s,idx)=>{if(passFilter(s,idx,_re))out.push(idx);});
+  const out=[];
+  SEG.forEach((s,idx)=>{if(passFilter(s,idx))out.push(idx);});
   return out;
 }
 // bulk-confirm every currently visible row that has a target
