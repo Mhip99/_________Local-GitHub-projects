@@ -795,8 +795,11 @@ function hiliteTextNodes(el,re){
 function highlightVisible(re){
   const rows=document.getElementById("rows");if(!rows||!re||!state.fq||_findErr)return;
   rows.querySelectorAll(scopeCellSel()).forEach(function(td){
-    if(td.querySelector(".jaedit"))return;           // 編集中の訳欄は対象外（編集干渉防止）
-    hiliteTextNodes(td,new RegExp(re.source,re.flags));});
+    var fe=td.querySelector(".jaedit");          // 編集モードの訳欄はその div の中だけをハイライト
+    if(fe){ if(document.activeElement===fe)return;  // 入力中（フォーカス中）はキャレット保護のため対象外
+            hiliteTextNodes(fe,new RegExp(re.source,re.flags)); }
+    else  { hiliteTextNodes(td,new RegExp(re.source,re.flags)); }
+  });
 }
 let _matchPos=-1;
 function jaMarks(){var sel=scopeCellSel().split(",").map(function(s){return "#rows "+s.trim()+" mark";}).join(", ");
