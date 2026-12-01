@@ -212,6 +212,28 @@ mark.mark-cur{background:#ff9f45;color:#000;box-shadow:0 0 0 1px #d87400;border-
 :root[data-theme="dark"] mark.mark-cur{background:#b5720f;color:#fff;box-shadow:0 0 0 1px #e59326;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.mark{background:#6b5a1a;color:#fff;}
   :root:not([data-theme="light"]) mark.mark-cur{background:#b5720f;color:#fff;box-shadow:0 0 0 1px #e59326;}}
+/* 最終確認（QA）ポップアップ */
+.qapanel{position:fixed;top:64px;right:24px;z-index:61;width:460px;max-width:calc(100vw - 24px);max-height:82vh;display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--hairline-strong);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.3);}
+.qapanel[hidden]{display:none;}
+.qahd{display:flex;align-items:center;justify-content:space-between;cursor:move;padding:9px 12px;border-bottom:1px solid var(--hairline);border-radius:12px 12px 0 0;background:var(--ground);}
+.qatitle{font-weight:700;font-size:13px;color:var(--ink);}
+.qabody{padding:11px 12px 12px;display:flex;flex-direction:column;gap:10px;overflow:auto;}
+.qaopts{display:flex;flex-direction:column;gap:7px;}
+.qachk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer;}
+.qachk input{margin:0;width:auto;cursor:pointer;}
+.qadesc{color:var(--faint);font-size:11.5px;}
+.qabtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.qaresult{display:flex;flex-direction:column;gap:8px;}
+.qasec{border:1px solid var(--hairline);border-radius:8px;overflow:hidden;}
+.qasechd{background:var(--ground);padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--ink);}
+.qalist{max-height:32vh;overflow:auto;}
+.qarow{display:flex;gap:8px;padding:5px 10px;border-top:1px solid var(--hairline);font-size:12px;align-items:flex-start;}
+.qajump{flex:0 0 auto;color:var(--accent);cursor:pointer;text-decoration:underline;white-space:nowrap;}
+.qatext{flex:1;min-width:0;color:var(--muted);word-break:break-word;}
+.qaok{color:var(--reuse,#2e9e6b);font-size:12.5px;padding:6px 10px;}
+tr.qaflash>td{animation:qaflash 1.4s ease;}
+@keyframes qaflash{0%{background:var(--accent);}100%{background:transparent;}}
 /* layout: full-width segment table on top; below it history pane (left) + term pane (right) side by side */
 /* view tabs (翻訳 / サマリー) */
 .vtabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--hairline);}
@@ -471,6 +493,7 @@ body.spellon .spellbtn{display:inline-flex;}
     <span class="confcount" id="confcount"></span>
     <button class="minibtn" id="savewip" type="button" title="編集・確定の途中内容を保存（サーバーモードはサーバーにも保存し、次回開いた時に自動復元）">途中保存</button><span class="savedat" id="savedat" style="font-size:12px;opacity:.7;margin-left:6px"></span>
 <button class="minibtn spellbtn" id="spellexport" type="button" title="原文EN＋現在訳JA をチェック用に書き出し（ローカル・外部送信なし／Claude で点検）">チェック用に書き出し</button><button class="minibtn spellbtn" id="spellapply" type="button" title="Claude の点検結果(⚠)を反映">結果を反映</button>
+<button class="minibtn" id="qabtn" type="button" title="TEP 終了後の最終確認（QA）：未確定/未訳・数値タグ・LanguageTool・Claude点検をまとめて実行">✓ 最終確認</button>
 <button class="expbtn" id="exportxliff" type="button" title="確定行を中心に XLIFF 1.2 を書き出し（TM書き戻しの入力）">XLIFF 書き出し</button>
     <div class="count" id="count"></div>
   </div>
@@ -495,6 +518,24 @@ body.spellon .spellbtn{display:inline-flex;}
         <button type="button" class="minibtn" id="repall" title="表示中セグメントの訳文をすべて置換（件数を確認してから実行）">すべて置換（表示中）</button>
       </div>
       <div class="findstat" id="findstat"></div>
+    </div>
+  </div>
+
+  <div class="qapanel" id="qapanel" hidden role="dialog" aria-label="最終確認">
+    <div class="qahd" id="qahd"><span class="qatitle">✓ 最終確認（QA）</span><button type="button" class="frclose" id="qaclose" title="閉じる (Esc)">×</button></div>
+    <div class="qabody">
+      <div class="qaopts">
+        <label class="qachk"><input type="checkbox" id="qa_unconf" checked> 未確定・未訳の検出 <span class="qadesc">（確定していない行／訳文が空の行）</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_numtag" checked> 数値・タグの不一致 <span class="qadesc">（原文と訳で数値や {n} が食い違う行）</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_lt"> 英語スペル・文法（LanguageTool） <span class="qadesc">（全訳文をローカル点検・要 LT 起動・外部送信なし）</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_claude"> 日本語/訳文/用語（Claude 点検） <span class="qadesc">（書き出し→Claude点検→結果を反映の2段階）</span></label>
+      </div>
+      <div class="qabtns">
+        <button type="button" class="expbtn" id="qarun">実行</button>
+        <button type="button" class="minibtn" id="qaapply" title="Claude の点検結果(check-done)を反映して ⚠ を表示">結果を反映（Claude）</button>
+        <span class="findstat" id="qastat"></span>
+      </div>
+      <div class="qaresult" id="qaresult"></div>
     </div>
   </div>
 
@@ -1081,6 +1122,121 @@ function paintChecks(){
       .then(function(d){ CHECKS={}; var n=0; ((d&&d.rows)||[]).forEach(function(r){ if(r&&typeof r.i==="number"){CHECKS[r.i]=r.issues||[]; if((r.issues||[]).length)n++;} }); paintChecks(); alert(n?(n+" 件のセグメントに指摘があります（⚠にカーソルで詳細）"):"指摘はありませんでした（または結果ファイル未作成）"); })
       .catch(function(e){ alert("通信エラー: "+e); });
   });
+})();
+// ===== TEP 最終確認（QA）ポップアップ：未確定/未訳・数値タグ・LanguageTool・Claude点検 =====
+// 結果の未信頼テキスト（LT/Claude の指摘）は textContent で挿入＝描画 XSS 経路なし。
+(function(){
+  var panel=document.getElementById("qapanel"); if(!panel)return;
+  function artName(){return (typeof ART!=="undefined"&&ART)||(window.__KT&&window.__KT.doc)||"untitled";}
+  function openPanel(){panel.hidden=false;}
+  function closePanel(){panel.hidden=true;}
+  function qstat(t){var e=document.getElementById("qastat");if(e)e.textContent=t||"";}
+  function clearResult(){var r=document.getElementById("qaresult");if(r)r.innerHTML="";}
+  function snippet(s,n){s=String(s==null?"":s).replace(/\{\d+\}/g," ").replace(/\s+/g," ").trim();n=n||48;return s.length>n?s.slice(0,n)+"…":s;}
+  function flat(i){return String(jaValue(i)||"").replace(/\{\d+\}/g," ").replace(/\s+/g," ").trim();}
+  // 該当セグメントへジャンプ（フィルター解除→描画→スクロール→一瞬ハイライト）
+  function jumpToSeg(i){
+    state.cat="all"; if(state.bands&&state.bands.clear)state.bands.clear();
+    state.editedOnly=false; state.confirmedOnly=false; state.qaOnly=false; state.q="";
+    try{document.querySelectorAll("#catseg button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.cat==="all"));});}catch(e){}
+    try{document.querySelectorAll("#bandchips button").forEach(function(b){b.setAttribute("aria-pressed","false");});}catch(e){}
+    ["editedonly","confirmedonly","qaonly"].forEach(function(id){var el=document.getElementById(id);if(el)el.checked=false;});
+    var qel=document.getElementById("q"); if(qel)qel.value="";
+    try{render();}catch(e){}
+    var tr=document.querySelector('#rows tr[data-i="'+i+'"]');
+    if(tr){ try{tr.scrollIntoView({block:"center",behavior:"smooth"});}catch(e){}
+      tr.classList.remove("qaflash"); void tr.offsetWidth; tr.classList.add("qaflash"); }
+  }
+  // 結果セクション（rows: [{i,text}]。text は textContent 挿入＝安全）
+  function addSection(title, rows){
+    var box=document.getElementById("qaresult"); if(!box)return;
+    var sec=document.createElement("div"); sec.className="qasec";
+    var hd=document.createElement("div"); hd.className="qasechd"; hd.textContent=title+"： "+rows.length+" 件"; sec.appendChild(hd);
+    if(rows.length){ var list=document.createElement("div"); list.className="qalist";
+      rows.forEach(function(r){ var row=document.createElement("div"); row.className="qarow";
+        var j=document.createElement("span"); j.className="qajump"; j.textContent="#"+(r.i+1);
+        j.addEventListener("click",function(){jumpToSeg(r.i);});
+        var t=document.createElement("span"); t.className="qatext"; t.textContent=r.text||"";
+        row.appendChild(j); row.appendChild(t); list.appendChild(row); });
+      sec.appendChild(list);
+    } else { var ok=document.createElement("div"); ok.className="qaok"; ok.textContent="問題なし"; sec.appendChild(ok); }
+    box.appendChild(sec);
+  }
+  function addMsg(title,msg){
+    var box=document.getElementById("qaresult"); if(!box)return;
+    var sec=document.createElement("div"); sec.className="qasec";
+    var hd=document.createElement("div"); hd.className="qasechd"; hd.textContent=title; sec.appendChild(hd);
+    var p=document.createElement("div"); p.className="qarow"; var t=document.createElement("span"); t.className="qatext"; t.textContent=msg; p.appendChild(t); sec.appendChild(p);
+    box.appendChild(sec);
+  }
+  function runUnconfUntrans(){
+    var unconf=[],untr=[];
+    for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue;
+      var ja=(jaValue(i)||"").trim();
+      if(!ja)untr.push({i:i,text:snippet(plain(SEG[i].en))});
+      if(!(i in confirms))unconf.push({i:i,text:snippet(ja||plain(SEG[i].en))});
+    }
+    addSection("未確定", unconf); addSection("未訳（空の訳文）", untr);
+  }
+  function runNumTag(){
+    var rows=[];
+    for(var i=0;i<SEG.length;i++){ if(SEG[i]&&qaFlag(i))rows.push({i:i,text:snippet(plain(SEG[i].en))+"  →  "+snippet(jaValue(i))}); }
+    addSection("数値・タグの不一致", rows);
+  }
+  function runLT(done){
+    var ids=[]; for(var i=0;i<SEG.length;i++){ if(SEG[i]&&flat(i))ids.push(i); }
+    var rows=[], k=0;
+    function fin(){ addSection("LanguageTool 文法チェック（訳文）", rows); qstat(""); if(done)done(); }
+    function next(){
+      if(k>=ids.length){ fin(); return; }
+      var i=ids[k++]; qstat("LanguageTool 点検中 "+k+"/"+ids.length);
+      apiT("/api/lt",{method:"POST",body:JSON.stringify({text:flat(i),language:"auto"})}).then(function(d){
+        if(d&&d.ok===false){ qstat(""); addMsg("LanguageTool 文法チェック（訳文）","LanguageTool が起動していません（起動bat で LT を立ち上げてから再実行）。"); if(done)done(); return; }
+        var ms=(d&&d.matches)||[];
+        if(ms.length){ var msg=ms.slice(0,5).map(function(m){ var sug=((m.replacements||[]).slice(0,2).map(function(r){return r.value;}).join(" / ")); return (m.message||"")+(sug?(" → "+sug):""); }).join("  ／  ");
+          rows.push({i:i,text:msg}); }
+        next();
+      }).catch(function(){ next(); });
+    }
+    if(!ids.length){ fin(); return; }
+    next();
+  }
+  function exportClaude(){
+    var items=[]; for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue; items.push({i:i,en:plain(SEG[i].en),ja:(jaValue(i)||"")}); }
+    var instr="各 item の ja(日本語訳) を点検：誤字脱字・文法・不自然な表現・訳文の改善、および用語統一（原文 en の UI 用語・製品名と Product/用語集に沿っているか）。必要に応じ en のスペル・文法も。"
+      +'結果は同フォルダの <safe>.check-done.jsonl に1行ずつ {"i":index,"issues":[{"field":"ja|en","msg":"指摘","suggest":"修正案"}]} を書き出す（問題なしの item は書かない）。外部送信せずローカルで処理。';
+    qstat("Claude 点検用に書き出し中…");
+    apiT("/api/check-todo",{method:"POST",body:JSON.stringify({art:artName(),items:items,instructions:instr})})
+      .then(function(d){ qstat(""); addMsg("日本語/訳文/用語（Claude 点検）", (d&&d.ok)?("点検用に書き出しました（"+d.count+" 件）。Claude で点検 → 同フォルダに check-done.jsonl → 下の「結果を反映（Claude）」を押してください。"):("書き出し失敗："+((d&&d.error)||"不明"))); })
+      .catch(function(e){ qstat(""); addMsg("日本語/訳文/用語（Claude 点検）","通信エラー: "+e); });
+  }
+  function applyClaude(){
+    apiT("/api/check-done?art="+encodeURIComponent(artName())).then(function(d){
+      if(typeof CHECKS!=="undefined")CHECKS={}; var n=0, rows=[];
+      ((d&&d.rows)||[]).forEach(function(r){ if(r&&typeof r.i==="number"){ if(typeof CHECKS!=="undefined")CHECKS[r.i]=r.issues||[];
+        if((r.issues||[]).length){ n++; rows.push({i:r.i, text:(r.issues||[]).map(function(x){return (x.field==="en"?"EN":"JA")+": "+(x.msg||"")+(x.suggest?(" → "+x.suggest):"");}).join("  ／  ")}); } } });
+      try{paintChecks();}catch(e){}
+      clearResult(); addSection("Claude 点検の指摘", rows);
+      qstat(n?("⚠ "+n+" 件のセグメントに指摘（表の ⚠ にカーソルで詳細）"):"指摘はありません（または check-done 未作成）。");
+    }).catch(function(e){ qstat("通信エラー: "+e); });
+  }
+  function runFinalCheck(){
+    clearResult(); qstat("");
+    if(document.getElementById("qa_unconf").checked)runUnconfUntrans();
+    if(document.getElementById("qa_numtag").checked)runNumTag();
+    var after=function(){ if(document.getElementById("qa_claude").checked)exportClaude(); };
+    if(document.getElementById("qa_lt").checked)runLT(after); else after();
+  }
+  var b;
+  if(b=document.getElementById("qabtn"))b.addEventListener("click",function(){panel.hidden?openPanel():closePanel();});
+  if(b=document.getElementById("qaclose"))b.addEventListener("click",closePanel);
+  if(b=document.getElementById("qarun"))b.addEventListener("click",runFinalCheck);
+  if(b=document.getElementById("qaapply"))b.addEventListener("click",applyClaude);
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&!panel.hidden)closePanel(); });
+  (function(){var hd=document.getElementById("qahd");if(!hd)return;var drag=false,dx=0,dy=0;
+    hd.addEventListener("mousedown",function(e){if(e.target&&e.target.id==="qaclose")return;var r=panel.getBoundingClientRect();drag=true;dx=e.clientX-r.left;dy=e.clientY-r.top;panel.style.right="auto";panel.style.left=r.left+"px";panel.style.top=r.top+"px";e.preventDefault();});
+    document.addEventListener("mousemove",function(e){if(!drag)return;panel.style.left=Math.max(0,Math.min(window.innerWidth-60,e.clientX-dx))+"px";panel.style.top=Math.max(0,Math.min(window.innerHeight-40,e.clientY-dy))+"px";});
+    document.addEventListener("mouseup",function(){drag=false;});})();
 })();
 // ===== 翻訳履歴ペイン（行クリックで、その原文の過去訳＋更新日時を表示） =====
 function fmtDate(d){

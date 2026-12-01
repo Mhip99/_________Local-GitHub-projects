@@ -3364,10 +3364,11 @@ elif a.cmd == "serve":
                     items = payload.get("items", []) or []
                     rec = {"art": art,
                            "savedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                           "instructions": ("各 item の en(英語原文) のスペル・文法、ja(日本語訳) の誤字脱字・文法を点検し、"
-                                            "同フォルダの <safe>.check-done.jsonl に1行ずつ "
-                                            '{"i":index,"issues":[{"field":"en|ja","msg":"指摘","suggest":"修正案"}]} '
-                                            "を書き出す（問題なしの item は書かない）。外部送信せずローカルで処理。"),
+                           "instructions": (payload.get("instructions") or
+                                            ("各 item の en(英語原文) のスペル・文法、ja(日本語訳) の誤字脱字・文法を点検し、"
+                                             "同フォルダの <safe>.check-done.jsonl に1行ずつ "
+                                             '{"i":index,"issues":[{"field":"en|ja","msg":"指摘","suggest":"修正案"}]} '
+                                             "を書き出す（問題なしの item は書かない）。外部送信せずローカルで処理。")),
                            "items": items}
                     fp = os.path.join(wipdir, safe + ".check-todo.json")
                     json.dump(rec, open(fp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
