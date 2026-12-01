@@ -1643,16 +1643,26 @@ function maybeWriteTMThen(after){
 })();
 // Ctrl+S でも途中保存
 document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&(e.key==="s"||e.key==="S")){e.preventDefault();saveWIP();}});
-// 開いた時にサーバー保存分を自動復元（サーバーモード）
+// 開いた時にサーバー保存分で復元（サーバーモード）。
+// サーバー(_wip)を「正」とし、ローカルを置き換える（旧: 和集合マージは確定が増える一方で誤りだったため廃止）。
+// ただし _wip 未作成（savedAt 空）のときはローカルを保持＝初回セッションの取りこぼし防止。
 if(KTX.served){apiT("/api/load-edits?art="+encodeURIComponent(ART)).then(function(d){
-  if(d&&d.ok){var ch=false;
-    if(d.edits){Object.assign(edits,d.edits);ch=true;}
-    if(d.confirms){Object.assign(confirms,d.confirms);ch=true;}
-    if(d.propagated){Object.assign(propagated,d.propagated);ch=true;}
-    var tag=document.getElementById("savedat");if(tag&&d.savedAt)setSaved("前回保存",d.savedAt);
-    if(ch){try{localStorage.setItem(LSKEY,JSON.stringify(edits));localStorage.setItem(LSKEY_C,JSON.stringify(confirms));localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}updateEditedCount();updateConfirmCount();render();}
+  if(d&&d.ok&&d.savedAt){
+    edits=(d.edits&&typeof d.edits==="object")?d.edits:{};
+    confirms=(d.confirms&&typeof d.confirms==="object")?d.confirms:{};
+    propagated=(d.propagated&&typeof d.propagated==="object")?d.propagated:{};
+    try{localStorage.setItem(LSKEY,JSON.stringify(edits));localStorage.setItem(LSKEY_C,JSON.stringify(confirms));localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}
+    var tag=document.getElementById("savedat");if(tag)setSaved("前回保存",d.savedAt);
+    updateEditedCount();updateConfirmCount();render();
   }
 }).catch(function(){});}
+// タブを閉じる/隠す直前に保存をフラッシュ（keepalive）。取りこぼし防止。サーバーモードのみ。
+function flushSave(){ if(!(window.__KT&&window.__KT.served))return;
+  try{ fetch("/api/save-edits",{method:"POST",keepalive:true,
+    headers:{"X-KT-Token":KTX.token,"Content-Type":"application/json"},
+    body:JSON.stringify({art:ART,edits:edits,confirms:confirms,propagated:propagated})}); }catch(e){} }
+window.addEventListener("pagehide",flushSave);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flushSave();});
 // 翻訳 / サマリー タブ切替
 function switchVTab(v){
   document.getElementById("view-work").hidden=(v!=="work");
