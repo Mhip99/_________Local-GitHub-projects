@@ -1433,6 +1433,36 @@ document.addEventListener("keydown",function(e){
   if(tr2){ document.querySelectorAll("#rows tr.selected").forEach(function(x){x.classList.remove("selected");});
     tr2.classList.add("selected"); try{tr2.scrollIntoView({block:"nearest"});}catch(_){ } }
 });
+// Enter で次のセグメントへ移動（編集中も含め常に・移動のみ。Shift+Enter は改行等の既定）。
+function _visRows(){return Array.prototype.slice.call(document.querySelectorAll("#rows tr[data-i]"));}
+function _caretEnd(el){try{var r=document.createRange();r.selectNodeContents(el);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}}
+function selectSeg(tr, wantEdit){
+  if(!tr)return;
+  document.querySelectorAll("#rows tr.selected").forEach(function(x){x.classList.remove("selected");});
+  tr.classList.add("selected");
+  var i=+tr.dataset.i;
+  try{renderHistory(i);}catch(e){} try{renderTerms(i);}catch(e){}
+  try{if(window.__segCh)window.__segCh.postMessage({t:"seg",i:i});}catch(e){}
+  var f=wantEdit?tr.querySelector(".jaedit"):null;
+  if(f){f.focus();_caretEnd(f);} else { try{tr.scrollIntoView({block:"nearest"});}catch(e){} }
+}
+function gotoNextSeg(){
+  var rows=_visRows();if(!rows.length)return;
+  var ae=document.activeElement, fe=ae&&ae.closest&&ae.closest(".jaedit");
+  var cur=fe?fe.closest("tr"):document.querySelector("#rows tr.selected");
+  var idx=cur?rows.indexOf(cur):-1;
+  var nxt=rows[idx+1];                 // 末尾なら undefined → 何もしない
+  if(nxt)selectSeg(nxt, !!fe);
+}
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Enter"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;   // Shift+Enter 等は既定（改行）
+  var ae=document.activeElement, tag=ae?((ae.tagName||"").toLowerCase()):"";
+  if(tag==="input"||tag==="textarea"||tag==="select"||tag==="button"||tag==="a")return; // フォーム要素・ボタンは既定
+  var fe=ae&&ae.closest&&ae.closest(".jaedit");
+  if(!fe&&!document.querySelector("#rows tr.selected"))return;             // 編集中か行選択中のみ
+  e.preventDefault();
+  gotoNextSeg();
+});
 // 現在フィルター表示中のセグメント index 一覧（確定系の共通対象）
 function visibleIndices(){
   const out=[];
