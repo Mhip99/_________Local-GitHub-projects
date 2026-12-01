@@ -493,6 +493,7 @@ body.spellon .spellbtn{display:inline-flex;}
     <button class="minibtn" id="runmt" type="button" title="履歴ペインに表示されている MT を翻訳欄に反映します" hidden>MTを実行する</button>
     <span class="editcount" id="editcount"></span>
     <span class="confcount" id="confcount"></span>
+    <button class="minibtn" id="undobtn" type="button" title="戻る（直前の操作を取り消し・Ctrl+Z）" disabled>↶ 戻る</button><button class="minibtn" id="redobtn" type="button" title="やり直し（Ctrl+Y / Ctrl+Shift+Z）" disabled>↷ やり直し</button>
     <button class="minibtn" id="savewip" type="button" title="編集・確定の途中内容を保存（サーバーモードはサーバーにも保存し、次回開いた時に自動復元）">途中保存</button><span class="savedat" id="savedat" style="font-size:12px;opacity:.7;margin-left:6px"></span>
 <button class="minibtn spellbtn" id="spellexport" type="button" title="原文EN＋現在訳JA をチェック用に書き出し（ローカル・外部送信なし／Claude で点検）">チェック用に書き出し</button><button class="minibtn spellbtn" id="spellapply" type="button" title="Claude の点検結果(⚠)を反映">結果を反映</button>
 <button class="minibtn" id="qabtn" type="button" title="TEP 終了後の最終確認（QA）：未確定/未訳・数値タグ・LanguageTool・Claude点検をまとめて実行">✓ 最終確認</button>
@@ -670,6 +671,33 @@ function saveConfirms(){try{localStorage.setItem(LSKEY_C,JSON.stringify(confirms
 let propagated={};
 try{propagated=JSON.parse(localStorage.getItem(LSKEY_P)||"{}");}catch(e){propagated={};}
 function saveProp(){try{localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}scheduleAutoSave();}
+// ===== 操作の 戻る/やり直し（Undo/Redo）＝ edits/confirms/propagated のスナップショット =====
+// 確定・一括確定・置換・Repetition伝播・MT反映・訳文編集（保存単位）などの操作を1つずつ戻す/やり直す。
+// 訳文入力欄にフォーカス中の Ctrl+Z はブラウザ標準（文字単位）に任せる。
+var _opU=[], _opR=[];
+function _opSnap(){return JSON.stringify({e:edits,c:confirms,p:propagated});}
+function snapPush(){var s=_opSnap();if(_opU.length&&_opU[_opU.length-1]===s)return;_opU.push(s);if(_opU.length>100)_opU.shift();_opR.length=0;updateUndoBtns();}
+function _opRestore(s){var o;try{o=JSON.parse(s);}catch(e){return;}edits=o.e||{};confirms=o.c||{};propagated=o.p||{};
+  saveEdits();saveConfirms();saveProp();updateEditedCount();updateConfirmCount();try{render();}catch(e){}}
+function undoStep(){if(!_opU.length)return;var cur=_opSnap();_opR.push(cur);_opRestore(_opU.pop());updateUndoBtns();}
+function redoStep(){if(!_opR.length)return;var cur=_opSnap();_opU.push(cur);_opRestore(_opR.pop());updateUndoBtns();}
+function updateUndoBtns(){var u=document.getElementById("undobtn"),r=document.getElementById("redobtn");if(u)u.disabled=!_opU.length;if(r)r.disabled=!_opR.length;}
+(function(){
+  var u=document.getElementById("undobtn"),r=document.getElementById("redobtn");
+  if(u)u.addEventListener("click",undoStep);
+  if(r)r.addEventListener("click",redoStep);
+  updateUndoBtns();
+  // 訳文編集の「操作単位」スナップショット（フィールドにフォーカスした時点＝編集前を記録）
+  document.addEventListener("focusin",function(e){var f=e.target.closest&&e.target.closest(".jaedit");if(f)snapPush();});
+  document.addEventListener("keydown",function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    var ae=document.activeElement,tag=ae?((ae.tagName||"").toLowerCase()):"";
+    if(ae&&(tag==="input"||tag==="textarea"||tag==="select"||ae.isContentEditable))return; // 編集欄は標準の取り消しに任せる
+    var k=(e.key||"").toLowerCase();
+    if(k==="z"&&!e.shiftKey){e.preventDefault();undoStep();}
+    else if(k==="y"||(k==="z"&&e.shiftKey)){e.preventDefault();redoStep();}
+  });
+})();
 // 作業内容の自動保存（編集・確定のたびにデバウンスでサーバーへ保存。サーバーモードのみ）
 var _autoT=null;
 function scheduleAutoSave(){
@@ -868,7 +896,7 @@ function replaceOne(){
   if(target<0){fstat("訳文に一致なし");return;}
   const t=jaValue(target);const next=t.replace(new RegExp(re.source,state.fcs?"":"i"),rep);  // 先頭1箇所のみ
   if(tagsSig(next)!==tagsSig(t)){fstat("タグに掛かるためスキップ");findNext();return;}
-  if(next!==t){ if(next===autoJa(target))delete edits[target];else edits[target]=next;
+  if(next!==t){ snapPush(); if(next===autoJa(target))delete edits[target];else edits[target]=next;
     if(target in propagated)delete propagated[target];
     if(target in confirms)delete confirms[target];
     saveEdits();saveProp();saveConfirms();updateEditedCount();updateConfirmCount();render();}
@@ -881,6 +909,7 @@ function replaceAllVisible(){
   ids.forEach(function(i){const rc=new RegExp(re.source,re.flags);const t=jaValue(i);let m,c=0;while((m=rc.exec(t))){c++;if(m[0].length===0)rc.lastIndex++;}if(c){totOcc+=c;totSeg++;}});
   if(!totOcc){fstat("訳文に一致なし");return;}
   if(!window.confirm("表示中の "+totSeg+" セグメント・計 "+totOcc+" 箇所を置換します。よろしいですか？\n（確定済みは自動で解除され、再確定が必要になります）"))return;
+  snapPush();
   let occ=0,seg=0,skip=0;
   ids.forEach(function(i){const cur=jaValue(i);
     const rc=new RegExp(re.source,re.flags);let m,c=0;while((m=rc.exec(cur))){c++;if(m[0].length===0)rc.lastIndex++;}
@@ -1029,6 +1058,7 @@ document.getElementById("rows").addEventListener("click",e=>{
 // confirm checkbox toggle (works in view and edit mode)
 document.getElementById("rows").addEventListener("change",e=>{
   const cb=e.target.closest(".confbox");if(!cb)return;
+  snapPush();
   const i=+cb.dataset.i;
   const justConfirmed=cb.checked&&jaValue(i).trim();
   if(justConfirmed)confirms[i]=1;else delete confirms[i];
@@ -1411,8 +1441,10 @@ function visibleIndices(){
 }
 // bulk-confirm every currently visible row that has a target
 document.getElementById("confirmview").addEventListener("click",()=>{
-  let n=0;visibleIndices().forEach(idx=>{if(jaValue(idx).trim()&&!(idx in confirms)){confirms[idx]=1;n++;}});
-  if(n){saveConfirms();updateConfirmCount();render();}
+  var pend=[];visibleIndices().forEach(idx=>{if(jaValue(idx).trim()&&!(idx in confirms))pend.push(idx);});
+  if(!pend.length)return;
+  snapPush();pend.forEach(idx=>{confirms[idx]=1;});
+  saveConfirms();updateConfirmCount();render();
 });
 // 確定列ヘッダーの「すべて確定」= 表示中の行をまとめて確定/解除
 function syncConfAll(){
@@ -1425,6 +1457,7 @@ function syncConfAll(){
 }
 (function(){var cb=document.getElementById("confall");if(!cb)return;
   cb.addEventListener("change",function(){
+    snapPush();
     var vis=visibleIndices();
     if(cb.checked){vis.forEach(i=>{if(jaValue(i).trim())confirms[i]=1;});}
     else{vis.forEach(i=>{if(i in confirms)delete confirms[i];});}
@@ -1438,6 +1471,7 @@ function syncRunMtBtn(){
 }
 (function(){var b=document.getElementById("runmt");if(!b)return;
   b.addEventListener("click",function(){
+    snapPush();
     var n=0;SEG.forEach((s,i)=>{if(s&&s.st==="mt"){var t=mtText(i);if(t&&!(i in edits)){edits[i]=t;n++;}}});
     if(!n && !SEG.some(s=>s&&s.st==="mt"&&(s.hist||[]).some(h=>h&&h.mt))){
       if(typeof toast==="function")toast("反映できる MT がありません（先に mt-done を反映してください）");
@@ -1899,6 +1933,7 @@ document.querySelectorAll(".vtab").forEach(b=>b.addEventListener("click",()=>swi
   function curVal(i){return (i in edits)?edits[i]:autoVal(i);}
   function pushUndo(i){var s=undo[i]||(undo[i]=[]);var v=curVal(i);if(s.length&&s[s.length-1]===v)return;s.push(v);if(s.length>50)s.shift();}
   function applyVal(i,val){
+    if(typeof snapPush==="function")snapPush();
     if(val===autoVal(i))delete edits[i];else edits[i]=val;
     saveEdits();updateEditedCount();
     if(i in confirms){delete confirms[i];saveConfirms();updateConfirmCount();}
