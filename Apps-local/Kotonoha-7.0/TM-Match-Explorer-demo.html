@@ -677,7 +677,7 @@ function scheduleAutoSave(){
   if(_autoT)clearTimeout(_autoT);
   _autoT=setTimeout(function(){_autoT=null;
     apiT("/api/save-edits",{method:"POST",body:JSON.stringify({art:ART,edits:edits,confirms:confirms,propagated:propagated})})
-      .then(function(d){var t=document.getElementById("savedat");if(t)t.textContent=(d&&d.ok)?("自動保存 "+(d.savedAt||"")):"自動保存失敗（ローカルには保存済）";})
+      .then(function(d){var t=document.getElementById("savedat");if(!t)return;if(d&&d.ok){setSaved("自動保存",d.savedAt||_full());}else{t.textContent="自動保存失敗（ローカルには保存済）";t.title="";}})
       .catch(function(){});
   },1500);
 }
@@ -714,7 +714,7 @@ let SPELL=false;
 try{if(localStorage.getItem("kotonoha-spellcheck")==="1")SPELL=true;}catch(e){}
 function _propNotify(msg){
   try{ if(window.parent&&window.parent!==window&&typeof window.parent.toast==="function"){window.parent.toast(msg);return;} }catch(e){}
-  var t=document.getElementById("savedat");if(t)t.textContent=msg;
+  var t=document.getElementById("savedat");if(t){t.textContent=msg;t.title="";}
 }
 function propagateFromConfirm(i){
   if(!AUTOPROP)return;
@@ -1473,14 +1473,18 @@ function exportXliff(){
 document.getElementById("exportxliff").addEventListener("click",exportXliff);
 // ===== 途中保存（作業内容の保存・次回復元）: localStorage ＋ サーバーモードはサーバーへも保存 =====
 function _hm(){var d=new Date();function z(n){return (n<10?"0":"")+n;}return z(d.getHours())+":"+z(d.getMinutes());}
+function _full(){var d=new Date();function z(n){return (n<10?"0":"")+n;}return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds());}
+function _hmOf(full){var m=/(\d{1,2}):(\d{2})(?::\d{2})?\s*$/.exec(String(full||""));return m?(("0"+m[1]).slice(-2)+":"+m[2]):_hm();}
+// 保存表示＝ラベル＋HH:MM（ツールチップにフルの年月日時分秒）
+function setSaved(label, full){var t=document.getElementById("savedat");if(!t)return;full=String(full||"");t.textContent=label+" "+_hmOf(full);t.title=full||label;}
 function saveWIP(){
   try{localStorage.setItem(LSKEY,JSON.stringify(edits));localStorage.setItem(LSKEY_C,JSON.stringify(confirms));}catch(e){}
   var tag=document.getElementById("savedat");
   if(KTX.served){
     return apiT("/api/save-edits",{method:"POST",body:JSON.stringify({art:ART,edits:edits,confirms:confirms,propagated:propagated})})
-      .then(function(d){if(tag)tag.textContent=(d&&d.ok)?("保存しました "+(d.savedAt||_hm())):"保存失敗（ローカルには保存済）";return d;})
-      .catch(function(){if(tag)tag.textContent="保存（ローカルのみ）"+_hm();});
-  } else { if(tag)tag.textContent="保存（ローカル）"+_hm(); return Promise.resolve(); }
+      .then(function(d){if(tag){if(d&&d.ok){setSaved("保存しました",d.savedAt||_full());}else{tag.textContent="保存失敗（ローカルには保存済）";tag.title="";}}return d;})
+      .catch(function(){if(tag)setSaved("保存（ローカルのみ）",_full());});
+  } else { if(tag)setSaved("保存（ローカル）",_full()); return Promise.resolve(); }
 }
 // TM書き戻し用 entry 収集（confirmedOnly=true で確定のみ・approved）
 function collectTepEntries(confirmedOnly){
@@ -1581,7 +1585,7 @@ if(KTX.served){apiT("/api/load-edits?art="+encodeURIComponent(ART)).then(functio
     if(d.edits){Object.assign(edits,d.edits);ch=true;}
     if(d.confirms){Object.assign(confirms,d.confirms);ch=true;}
     if(d.propagated){Object.assign(propagated,d.propagated);ch=true;}
-    var tag=document.getElementById("savedat");if(tag&&d.savedAt)tag.textContent="前回保存 "+d.savedAt;
+    var tag=document.getElementById("savedat");if(tag&&d.savedAt)setSaved("前回保存",d.savedAt);
     if(ch){try{localStorage.setItem(LSKEY,JSON.stringify(edits));localStorage.setItem(LSKEY_C,JSON.stringify(confirms));localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}updateEditedCount();updateConfirmCount();render();}
   }
 }).catch(function(){});}
