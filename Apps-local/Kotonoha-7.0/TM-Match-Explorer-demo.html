@@ -121,7 +121,9 @@ tbody tr:hover{background:var(--surface-2);}
 td.idx{color:var(--faint);font-family:"IBM Plex Mono",monospace;font-size:12.5px;width:38px;}
 td.ja{font-family:"Noto Sans JP","IBM Plex Sans",sans-serif;}
 td.tm{color:var(--muted);}
-.matchcell{white-space:nowrap;}
+.matchcell{display:flex;flex-direction:column;align-items:flex-start;gap:3px;white-space:normal;}
+.matchcell .pct,.matchcell .cat,.matchcell .sttag{margin-top:0;}
+.matchcell .qa-warn{margin-left:0;}
 .bandtag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;
   padding:2px 7px;border-radius:5px;border:1px solid transparent;}
 .b-reuse{color:var(--reuse);background:var(--reuse-wash);border-color:var(--reuse);}
@@ -486,7 +488,7 @@ body.spellon .spellbtn{display:inline-flex;}
     <label class="toggle" title="確定済みのセグメントのみ表示"><input type="checkbox" id="confirmedonly"> 確定済</label>
     <label class="toggle" title="原文と訳で数値/タグが食い違う「要確認」行のみ表示"><input type="checkbox" id="qaonly"> 要確認のみ<span id="qacount" class="qacount"></span></label>
     <label class="toggle" title="Repetition（オートプロパゲーション）：セグメントを確定したとき、同一原文（完全一致）の他セグメントへ同じ訳を自動で流し込む（確定は手動）"><input type="checkbox" id="autoprop"> Repetition</label>
-    <label class="toggle" title="スペル・文法チェック（ON）：訳文欄のブラウザ内蔵スペルチェック＋Claude点検結果(⚠)を表示。既定OFF。機密は外部へ送信しません（点検は手介在のClaudeパス）。内蔵スペルチェックの『高度/クラウド』や拡張はOFF推奨"><input type="checkbox" id="spellchk"> スペル・文法チェック</label>
+    <label class="toggle" title="スペル・文法チェック（ON）：訳文欄のブラウザ内蔵スペルチェック＋Claude点検結果(⚠)を表示。既定OFF。機密は外部へ送信しません（点検は手介在のClaudeパス）。内蔵スペルチェックの『高度/クラウド』や拡張はOFF推奨"><input type="checkbox" id="spellchk"> 文章チェック</label>
     <button class="minibtn" id="confirmview" type="button" title="現在表示中（フィルター後）の、訳文が空でない行をまとめて確定">表示中を一括確定</button>
     <button class="minibtn" id="runmt" type="button" title="履歴ペインに表示されている MT を翻訳欄に反映します" hidden>MTを実行する</button>
     <span class="editcount" id="editcount"></span>
@@ -1381,6 +1383,25 @@ document.getElementById("rows").addEventListener("click",e=>{
   renderHistory(+tr.dataset.i);
   renderTerms(+tr.dataset.i);
   try{if(window.__segCh)window.__segCh.postMessage({t:"seg",i:+tr.dataset.i});}catch(_){}
+});
+// 選択（ハイライト）中のセグメントを Space で確定/解除（確定チェックボックスをトグル）。
+// 入力欄・ボタン等にフォーカス中は通常の Space（＝対象外）。訳文が空の行は確定不可。
+document.addEventListener("keydown",function(e){
+  if(e.key!==" "&&e.code!=="Space")return;
+  var ae=document.activeElement, tag=ae?((ae.tagName||"").toLowerCase()):"";
+  if(ae&&(tag==="input"||tag==="textarea"||tag==="select"||tag==="button"||tag==="a"||ae.isContentEditable))return;
+  var tr=document.querySelector("#rows tr.selected");
+  if(!tr){var cm=document.querySelector("#rows mark.mark-cur");if(cm)tr=cm.closest("tr");}
+  if(!tr)return;
+  var cb=tr.querySelector(".confbox");
+  if(!cb||cb.disabled)return;
+  e.preventDefault();
+  var di=tr.getAttribute("data-i");
+  cb.checked=!cb.checked;
+  cb.dispatchEvent(new Event("change",{bubbles:true}));   // 既存の確定処理（保存・伝播・クラス）を再利用
+  var tr2=document.querySelector('#rows tr[data-i="'+di+'"]');   // 伝播で再描画された場合に選択を復元
+  if(tr2){ document.querySelectorAll("#rows tr.selected").forEach(function(x){x.classList.remove("selected");});
+    tr2.classList.add("selected"); try{tr2.scrollIntoView({block:"nearest"});}catch(_){ } }
 });
 // 現在フィルター表示中のセグメント index 一覧（確定系の共通対象）
 function visibleIndices(){
