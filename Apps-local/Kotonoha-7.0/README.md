@@ -29,7 +29,7 @@ Domo ドキュメント翻訳用の CAT ツール（TMマッチ → Pre-translat
 
 ## 7. （任意）英語リアルタイム文法（LanguageTool）
 - **`_install-LanguageTool.bat`** を一度実行（ポータブル JRE ＋ LanguageTool を `%LOCALAPPDATA%\Kotonoha-LT` へ自動ダウンロード・展開／約290MB）。
-- 以後、起動bat が LanguageTool サーバー（`127.0.0.1:8081`）を自動起動。操作行 **「スペル・文法チェック」ON** で、英語はリアルタイム下部パネル、日本語は Claude 半自動点検（いずれも外部送信なし）。
+- 英語チェックを使う時だけ **`起動_LanguageTool.bat`** を手動起動（`127.0.0.1:8081`・窓を閉じると停止／メモリ節約のため自動起動しません）。操作行 **「文章チェック」ON** で、英語はリアルタイム下部パネル、日本語は Claude 半自動点検（いずれも外部送信なし）。
 
 ## 8. （任意）マニュアル docx 再生成
 - pandoc 導入後、`_build-manual-docx.bat`。マニュアル原本は `Kotonoha-マニュアル_Rev7.0.md`（docx は生成物）。

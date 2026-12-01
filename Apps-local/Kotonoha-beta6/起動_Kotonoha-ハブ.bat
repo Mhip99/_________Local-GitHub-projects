@@ -4,11 +4,16 @@ cd /d "%~dp0"
 title Kotonoha Hub (Dashboard)
 set "PY=python"
 where python >nul 2>nul || set "PY=py"
+rem --- 既定パス（マシン非依存）。環境別の上書きは _kotonoha-paths.bat（任意・Git管理外）で set CACHE= ---
+set "CACHE=%~dp0_Index"
+if exist "%~dp0_kotonoha-paths.bat" call "%~dp0_kotonoha-paths.bat"
+rem --- LanguageTool（英語リアルタイム文法・任意）は自動起動しません。使う時だけ 起動_LanguageTool.bat を手動実行してください ---
 echo.
 echo  Starting Kotonoha Hub... a browser window will open automatically.
+echo  (LanguageTool is NOT auto-started. Run 起動_LanguageTool.bat only when you need the English grammar check.)
 echo  To stop: press Ctrl+C in this window, or just close it.
 echo.
-"%PY%" "%~dp0projects.py" serve --cache-dir "C:\Users\Masaaki.Hori\OneDrive - Domo Inc\________GitHub-production\TM manaegment\TM\___Working\Kotonoha\Index" --template "%~dp0TM-Match-Explorer-demo.html" --engine "%~dp0tm_match_analysis.py"
+"%PY%" "%~dp0projects.py" serve --cache-dir "%CACHE%" --template "%~dp0TM-Match-Explorer-demo.html" --engine "%~dp0tm_match_analysis.py"
 echo.
 echo  Server stopped.
 pause

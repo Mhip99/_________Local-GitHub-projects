@@ -64,7 +64,7 @@ beta1 の TM Match Explorer に、高速化①②③・TEP 書き戻し・パス
 - 「プロジェクト」タブ（またはランチャー `[C]`）でソース・メインTM・Product/サブTM を指定して作成 → 実行。生成記事（TEPタブ）でレビュー・確定 → 「TEP完了」／「出力」（詳細は §5・§5a/5b/5c）。
 
 ### 1.7 （任意）英語リアルタイム文法（LanguageTool）
-- **`_install-LanguageTool.bat`** を一度実行（ポータブル JRE ＋ LanguageTool を `%LOCALAPPDATA%\Kotonoha-LT` へ自動導入／約290MB）。以後、起動bat が自動起動。操作行「文章チェック」ON で英語はリアルタイム、日本語は Claude 半自動点検（外部送信なし）。詳細は §11.25。
+- **`_install-LanguageTool.bat`** を一度実行（ポータブル JRE ＋ LanguageTool を `%LOCALAPPDATA%\Kotonoha-LT` へ自動導入／約290MB）。以後、英語チェックを**使う時だけ `起動_LanguageTool.bat` を手動起動**（メモリ節約のため自動起動はしません）。操作行「文章チェック」ON で英語はリアルタイム、日本語は Claude 半自動点検（外部送信なし）。詳細は §11.25。
 
 ### 1.8 （任意）マニュアル docx 再生成
 - pandoc 導入後 `_build-manual-docx.bat`。原本は `Kotonoha-マニュアル_Rev7.0.md`。
@@ -164,6 +164,7 @@ beta1 の TM Match Explorer に、高速化①②③・TEP 書き戻し・パス
 | 2026-12-01 | **戻る／やり直し（Undo/Redo）**（§11.28）：操作行 **「↶ 戻る」「↷ やり直し」**＋ **Ctrl+Z / Ctrl+Y・Ctrl+Shift+Z**。確定/解除・一括確定・置換・Repetition伝播・MT反映・訳文編集（フィールド単位）を 1 手ずつ取り消し/やり直し。訳欄フォーカス中の Ctrl+Z は標準の文字取り消し。最大100手。7.0内。 |
 | 2026-12-01 | **Enter で次のセグメントへ移動**（§8）：訳文編集中も含め Enter で次行へ（編集中は次の訳文欄へフォーカス）。移動のみ（確定しない）。改行は Shift+Enter。検索・置換/絞り込み欄の Enter は従来どおり。7.0内。 |
 | 2026-12-01 | **不具合修正（確定の復元）**：TEP を開いた時の復元が **localStorage とサーバーの確定を和集合マージ**していたため、確定が増える一方・解除が反映されず、別ブラウザ併用や再起動で**未確定が確定表示**になることがあった。**サーバー保存（`_wip`）を正としてローカルを置き換える**方式に変更（`_wip` 未作成時はローカル保持）。あわせて**タブを閉じる/隠す直前に保存をフラッシュ**（keepalive）。7.0内。 |
+| 2026-12-01 | **LanguageTool を手動起動に変更**（メモリ節約）：起動bat の LT 自動起動を廃止し、使う時だけ新規 **`起動_LanguageTool.bat`** を手動実行（`127.0.0.1:8081`・窓を閉じると停止）。英語チェック未使用時は Java を起動せず軽量。7.0内。 |
 
 #### RTM — 正式版（予定）
 
@@ -212,7 +213,8 @@ beta1 の TM Match Explorer に、高速化①②③・TEP 書き戻し・パス
 
 | ファイル | 役割 |
 |---|---|
-| `起動_Kotonoha-ハブ.bat` | **ワンクリック起動**（`projects.py serve` ＋ブラウザ自動＋**LanguageTool サーバー自動起動**＝存在時・`127.0.0.1:8081`・ハブ終了で一緒に停止）。通常はこれを使う。**黒いコンソールを閉じると停止**。 |
+| `起動_Kotonoha-ハブ.bat` | **ワンクリック起動**（`projects.py serve` ＋ブラウザ自動）。通常はこれを使う。**LanguageTool は自動起動しません**（使う時だけ `起動_LanguageTool.bat`）。**黒いコンソールを閉じると停止**。 |
+| `起動_LanguageTool.bat` | **LanguageTool を手動起動**（英語リアルタイム文法用・任意・`127.0.0.1:8081`）。この窓を閉じると LT が停止。未導入なら案内を表示。 |
 | `TM-Match-Explorer.bat` | 旧・メニュー式ランチャー（単機能の直接実行用）。 |
 | `tm_index.py` | **①** 索引の構築＋pickleキャッシュ。過去訳の版履歴（`exact_hist`）＋**由来TM（`src_tm`）**＋**承認ステータス（`src_status`＝approved/notapproved）**を保持（TEP完了の個別書き戻し・信頼度表示用）。 |
 | `tm_match_analysis.py` | **Pass 1**：解析＋Pre-translation。②バッチ・③combined 対応。各セグメントに翻訳履歴 `hist`。`--run-mt`／TM一致訳の `<x>` タグ正規化／`META.runMT`。 |
@@ -230,7 +232,7 @@ beta1 の TM Match Explorer に、高速化①②③・TEP 書き戻し・パス
 | `_projects.html` | プロジェクト一覧ダッシュボード（静的／サーバーモード兼用・自動生成）。 |
 | `TM-Match-Explorer-demo.html` | UIテンプレート（`--template` に指定・実行に必須）。確定・**翻訳履歴ペイン（英語差分）**・すべて確定・MTを挿入・MTを実行する・Repetition（自動伝播）・TEP完了・**各ペインの拡大/縮小・ポップアウト（別タブ/別ウィンドウ）・列リサイズ・列見出し固定**・**検索と置換ポップアップ（正規表現/すべて検索/訳文の置換・Ctrl+F・Ctrl+H）**・**スペル文法チェック（内蔵＋LanguageTool パネル）** を含む。**編集はテンプレート→記事を再生成**で反映。 |
 | `fonts/`＋`kotonoha-fonts.css` | **同梱フォント**（woff2＝IBM Plex Sans/Mono・Fraunces・Noto Sans JP・SIL OFL）と `@font-face` CSS。`/fonts/` から配信＝**Google Fonts 等への外部通信なし**（自ホスト）。 |
-| （repo外）`%LOCALAPPDATA%\Kotonoha-LT\` | **LanguageTool＋ポータブル JRE**（英語リアルタイム文法用・OneDrive非同期・repo非同梱）。`_install-LanguageTool.bat` で導入、ハブ起動 bat が `127.0.0.1:8081` で自動起動。無い場合は内蔵スペル＋(B)Claude点検のみ動作。 |
+| （repo外）`%LOCALAPPDATA%\Kotonoha-LT\` | **LanguageTool＋ポータブル JRE**（英語リアルタイム文法用・OneDrive非同期・repo非同梱）。`_install-LanguageTool.bat` で導入、**`起動_LanguageTool.bat` で手動起動**（`127.0.0.1:8081`）。無い場合は内蔵スペル＋(B)Claude点検のみ動作。 |
 | `README.md` | 別マシンでの**セットアップ手順**（マニュアル §1 準備編と同一内容）。 |
 | `_install-LanguageTool.bat` | **LanguageTool＋JRE の自動導入**（`%LOCALAPPDATA%\Kotonoha-LT` へダウンロード・展開／任意）。 |
 | `_kotonoha-paths.bat.sample` | 環境別パス設定の**雛形**（`CACHE`＝索引キャッシュ／`LTDIR`＝LanguageTool）。コピーして `_kotonoha-paths.bat` を作成（実体は Git管理外）。未設定時は既定（`_Index`／`%LOCALAPPDATA%\Kotonoha-LT`）。 |
@@ -712,7 +714,7 @@ TM を**チーム共有のため OneDrive 内の指定フォルダー**に保管
 機密（Domo コンテンツ）を**外部サービスへ送信しない**方針で実装。操作行の **「文章チェック」チェックボックス（スペル・文法チェック・既定OFF）** で一括 ON/OFF。
 
 - **(A) ブラウザ内蔵スペルチェック**：ON で訳文欄に `spellcheck` を付与し、英語スペル等の波線をリアルタイム表示。※内蔵の「高度/クラウド」や拡張機能は OFF 推奨（機密の外部送信回避）。
-- **(1) 英語リアルタイム文法（LanguageTool・ローカル）**：`%LOCALAPPDATA%\Kotonoha-LT`（ポータブル JRE 21＋LanguageTool 6.6）をハブ起動 bat が自動起動（`127.0.0.1:8081`）。ハブの **`/api/lt` 同一オリジンproxy**経由で、訳文編集を**デバウンス点検→画面下部パネル**に指摘＋修正案を表示（方式P）。機密はハブ→LT のローカル内のみ＝外部送信なし。英語文法は高品質、**日本語文法は簡易**（Word級ではない）。
+- **(1) 英語リアルタイム文法（LanguageTool・ローカル）**：`%LOCALAPPDATA%\Kotonoha-LT`（ポータブル JRE 21＋LanguageTool 6.6）を **`起動_LanguageTool.bat` で手動起動**（`127.0.0.1:8081`・メモリ節約のため自動起動はしません）。ハブの **`/api/lt` 同一オリジンproxy**経由で、訳文編集を**デバウンス点検→画面下部パネル**に指摘＋修正案を表示（方式P）。機密はハブ→LT のローカル内のみ＝外部送信なし。英語文法は高品質、**日本語文法は簡易**（Word級ではない）。
 - **(2) 日本語＝半自動 Claude 点検**：訳文欄のフォーカス外れ 2 秒で `_wip\<記事>.check-todo.json` を自動更新。**Claude が点検**し `_wip\<記事>.check-done.jsonl`（各行 `{"i":index,"issues":[{"field":"en|ja","msg","suggest"}]}`）を作成→**「結果を反映」**で該当セグメントに **⚠**（カーソルで指摘＋修正案・プレーン表示）。MT フローと同型の手介在・外部送信なし。
 - **翻訳履歴ペインの英語差分**：MT セグメントのあいまい候補で、**過去英語＝正／現在原文の新規・変更語を取り消し線**表示（過去訳の流用判断を補助）。
 - **フォントの自ホスト**：Google Fonts 外部リンクを廃止し、同梱 woff2（`fonts\`・SIL OFL）を `/fonts/` から配信＝記事表示時の**外部通信ゼロ**。
