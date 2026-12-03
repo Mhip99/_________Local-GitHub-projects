@@ -1457,11 +1457,26 @@ function gotoNextSeg(){
 }
 document.addEventListener("keydown",function(e){
   if(e.key!=="Enter"||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;   // Shift+Enter 等は既定（改行）
+  if(e.isComposing||e.keyCode===229)return;                                // IME 変換確定の Enter は対象外
   var ae=document.activeElement, tag=ae?((ae.tagName||"").toLowerCase()):"";
   if(tag==="input"||tag==="textarea"||tag==="select"||tag==="button"||tag==="a")return; // フォーム要素・ボタンは既定
   var fe=ae&&ae.closest&&ae.closest(".jaedit");
   if(!fe&&!document.querySelector("#rows tr.selected"))return;             // 編集中か行選択中のみ
   e.preventDefault();
+  if(fe){                                        // 編集中: セグメントを確定してから次の行へ
+    var i=+fe.getAttribute("data-i");
+    if(jaValue(i).trim()&&!(i in confirms)){      // 訳文あり・未確定 → 確定＋次へ
+      snapPush();
+      confirms[i]=1;saveConfirms();updateConfirmCount();
+      if(typeof propagateFromConfirm==="function")propagateFromConfirm(i);
+      render();
+      var rows=_visRows(),cur=document.querySelector('#rows tr[data-i="'+i+'"]');
+      var idx=cur?rows.indexOf(cur):-1,nxt=rows[idx+1];
+      if(nxt)selectSeg(nxt,true);
+      return;
+    }
+    // 訳文が空／既に確定済み → 確定せず移動のみ
+  }
   gotoNextSeg();
 });
 // 現在フィルター表示中のセグメント index 一覧（確定系の共通対象）
