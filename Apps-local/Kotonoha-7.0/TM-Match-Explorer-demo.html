@@ -957,7 +957,7 @@ function render(){
     const confCell=`<td class="confcol"><input type="checkbox" class="confbox" data-i="${idx}" ${confirmed?'checked':''} ${hasTgt?'':'disabled'} title="${hasTgt?'TEP 確定（Live_TM へ書き戻し対象）':'訳文が空のため確定できません'}"></td>`;
     return `<tr data-i="${idx}" class="${edited?'edited ':''}${confirmed?'confirmed':''}">
       <td class="idx">${idx+1}</td>
-      <td class="matchcell">${(idx in propagated)?`<span class="bandtag b-rep" title="オートプロパゲーション（同一原文からの自動伝播）">R</span><span class="cat">伝播</span>`:`<span class="bandtag ${cls}">${s.b}</span><span class="pct">${s.pct}%</span><span class="cat">${CATJA[s.cat]}</span>`}${sttag}${statustag}${qatag}</td>
+      <td class="matchcell">${(idx in propagated)?`<span class="bandtag b-rep" title="Repetition（オートプロパゲーション：同一原文からの自動伝播）">R</span>`:`<span class="bandtag ${cls}">${s.b}</span><span class="pct">${s.pct}%</span><span class="cat">${CATJA[s.cat]}</span>`}${sttag}${statustag}${qatag}</td>
       <td class="en">${withChips(diff(s.en),s.tags)}</td>
       <td class="tm">${withChips(esc(s.tm),s.tags)}</td>
       ${jaCell}
