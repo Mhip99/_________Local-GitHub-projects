@@ -3376,6 +3376,24 @@ elif a.cmd == "serve":
                 except Exception as e:
                     self._send(200, {"ok": False, "error": str(e)})
                 return
+            if u.path == "/api/start-lt":
+                # LanguageTool を手動起動（固定 bat・ユーザー入力なし）。既に 8081 で起動中なら何もしない。
+                try:
+                    import socket as _sk
+                    _s = _sk.socket(); _s.settimeout(0.3)
+                    try:
+                        _s.connect(("127.0.0.1", LT_PORT)); _s.close()
+                        self._send(200, {"ok": True, "already": True}); return
+                    except Exception:
+                        try: _s.close()
+                        except Exception: pass
+                    bat = os.path.join(HERE, "起動_LanguageTool.bat")
+                    if not os.path.isfile(bat):
+                        self._send(200, {"ok": False, "error": "起動_LanguageTool.bat が見つかりません"}); return
+                    os.startfile(bat)   # 固定パスを別窓で起動（ダブルクリック相当・shell/引数なし）
+                    self._send(200, {"ok": True, "already": False}); return
+                except Exception as e:
+                    self._send(200, {"ok": False, "error": str(e)}); return
             if u.path == "/api/open":
                 # サマリーの「保存場所を開く」: 指定パス（ファイル/フォルダ）の保存先をエクスプローラーで開く
                 tgt = payload.get("path", "") or ""

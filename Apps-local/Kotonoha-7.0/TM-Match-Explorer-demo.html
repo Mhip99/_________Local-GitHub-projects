@@ -489,6 +489,7 @@ body.spellon .spellbtn{display:inline-flex;}
     <label class="toggle" title="原文と訳で数値/タグが食い違う「要確認」行のみ表示"><input type="checkbox" id="qaonly"> 要確認のみ<span id="qacount" class="qacount"></span></label>
     <label class="toggle" title="Repetition（オートプロパゲーション）：セグメントを確定したとき、同一原文（完全一致）の他セグメントへ同じ訳を自動で流し込む（確定は手動）"><input type="checkbox" id="autoprop"> Repetition</label>
     <label class="toggle" title="スペル・文法チェック（ON）：訳文欄のブラウザ内蔵スペルチェック＋Claude点検結果(⚠)を表示。既定OFF。機密は外部へ送信しません（点検は手介在のClaudeパス）。内蔵スペルチェックの『高度/クラウド』や拡張はOFF推奨"><input type="checkbox" id="spellchk"> 文章チェック</label>
+    <button class="minibtn" id="ltstart" type="button" title="LanguageTool（英語文法チェック）を起動（起動_LanguageTool.bat を実行・サーバーモード）" hidden>LanguageTool 起動</button>
     <button class="minibtn" id="confirmview" type="button" title="現在表示中（フィルター後）の、訳文が空でない行をまとめて確定">表示中を一括確定</button>
     <button class="minibtn" id="runmt" type="button" title="履歴ペインに表示されている MT を翻訳欄に反映します" hidden>MTを実行する</button>
     <span class="editcount" id="editcount"></span>
@@ -1473,6 +1474,7 @@ function visibleIndices(){
 document.getElementById("confirmview").addEventListener("click",()=>{
   var pend=[];visibleIndices().forEach(idx=>{if(jaValue(idx).trim()&&!(idx in confirms))pend.push(idx);});
   if(!pend.length)return;
+  if(!window.confirm("表示中の未確定 "+pend.length+" 件（訳文あり）をすべて確定します。よろしいですか？"))return;
   snapPush();pend.forEach(idx=>{confirms[idx]=1;});
   saveConfirms();updateConfirmCount();render();
 });
@@ -1487,11 +1489,27 @@ function syncConfAll(){
 }
 (function(){var cb=document.getElementById("confall");if(!cb)return;
   cb.addEventListener("change",function(){
-    snapPush();
     var vis=visibleIndices();
-    if(cb.checked){vis.forEach(i=>{if(jaValue(i).trim())confirms[i]=1;});}
-    else{vis.forEach(i=>{if(i in confirms)delete confirms[i];});}
+    if(cb.checked){
+      var n=vis.filter(function(i){return jaValue(i).trim()&&!(i in confirms);}).length;
+      if(!window.confirm("表示中の "+vis.length+" 件をすべて確定します（新規 "+n+" 件）。よろしいですか？")){syncConfAll();return;}
+      snapPush();vis.forEach(i=>{if(jaValue(i).trim())confirms[i]=1;});
+    } else {
+      var m=vis.filter(function(i){return i in confirms;}).length;
+      if(!window.confirm("表示中の "+m+" 件の確定をすべて解除します。よろしいですか？")){syncConfAll();return;}
+      snapPush();vis.forEach(i=>{if(i in confirms)delete confirms[i];});
+    }
     saveConfirms();updateConfirmCount();render();
+  });
+})();
+// LanguageTool 起動ボタン（サーバーモード・固定 bat を手動起動）
+(function(){var b=document.getElementById("ltstart");if(!b)return;
+  if(!(window.__KT&&window.__KT.served))return;
+  b.hidden=false;
+  b.addEventListener("click",function(){b.disabled=true;
+    apiT("/api/start-lt",{method:"POST",body:"{}"}).then(function(d){b.disabled=false;
+      alert(d&&d.ok?(d.already?"LanguageTool は起動済みです（127.0.0.1:8081）":"LanguageTool を起動しました（数秒後に文章チェックの英語が有効になります）"):("起動できませんでした: "+((d&&d.error)||"不明")));
+    }).catch(function(e){b.disabled=false;alert("通信エラー: "+e);});
   });
 })();
 // 「MTを実行する」= 履歴にある MT を翻訳欄へ反映（runMT=false のとき表示）
@@ -1588,7 +1606,10 @@ function maybeWriteTMThen(after){
 // TEPウィンドウ ヘッダー: 再読み込み / 別タブで開く / 保存して閉じる
 (function(){
   var rl=document.getElementById("winreload");if(rl)rl.addEventListener("click",function(){location.reload();});
-  var nt=document.getElementById("winnewtab");if(nt){nt.setAttribute("href",location.href);nt.setAttribute("target","_blank");nt.setAttribute("rel","noopener");}
+  var nt=document.getElementById("winnewtab");if(nt){nt.setAttribute("href","#");
+    nt.addEventListener("click",function(e){e.preventDefault();
+      var w=Math.min(1600,(window.screen&&screen.availWidth)||1440),h=Math.min(1000,(window.screen&&screen.availHeight)||900);
+      window.open(location.href,"_blank","noopener,popup,width="+w+",height="+h);});}   // 枠なしウィンドウ（URL/ブックマークバーなし）
   var sc=document.getElementById("winsaveclose");
   // 「保存して閉じる」は iframe 内（サーバーモードで実ドキュメント）表示時のみ有効
   if(sc && KTX.served && KTX.doc && window.parent && window.parent!==window){
@@ -1898,7 +1919,7 @@ document.querySelectorAll(".vtab").forEach(b=>b.addEventListener("click",()=>swi
     var g=document.createElement("span");g.className="popgroup";g.setAttribute("draggable","false");
     g.addEventListener("mousedown",function(e){e.stopPropagation();});
     if(label){var l=document.createElement("span");l.className="poplab";l.textContent=label;g.appendChild(l);}
-    [["⧉","別タブで開く",""],["⧈","別ウィンドウで開く","popup,width=1200,height=800"]].forEach(function(spec){
+    [["⧉","別ウィンドウ（枠なし・大）で開く","popup,width=1400,height=900"],["⧈","別ウィンドウで開く","popup,width=1200,height=800"]].forEach(function(spec){
       var b=document.createElement("button");b.type="button";b.className="popbtn";b.textContent=spec[0];b.title=spec[1];
       b.setAttribute("draggable","false");
       b.addEventListener("mousedown",function(e){e.stopPropagation();});
