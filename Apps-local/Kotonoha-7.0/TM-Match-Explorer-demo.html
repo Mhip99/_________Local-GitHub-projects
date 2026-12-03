@@ -236,6 +236,11 @@ mark.mark-cur{background:#ff9f45;color:#000;box-shadow:0 0 0 1px #d87400;border-
 .qaok{color:var(--reuse,#2e9e6b);font-size:12.5px;padding:6px 10px;}
 tr.qaflash>td{animation:qaflash 1.4s ease;}
 @keyframes qaflash{0%{background:var(--accent);}100%{background:transparent;}}
+/* 複数インスタンス：無効化ウィンドウ */
+body.ktdisabled #view-work{pointer-events:none;opacity:.55;}
+#ktdisbar{position:fixed;left:0;right:0;top:0;z-index:9999;display:none;align-items:center;gap:12px;
+  background:#b3261e;color:#fff;padding:9px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.35);}
+#ktdisbar button{margin-left:auto;background:#fff;color:#b3261e;border:none;border-radius:6px;padding:5px 12px;font:inherit;font-weight:700;cursor:pointer;pointer-events:auto;}
 /* layout: full-width segment table on top; below it history pane (left) + term pane (right) side by side */
 /* view tabs (翻訳 / サマリー) */
 .vtabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--hairline);}
@@ -659,19 +664,22 @@ const LSKEY_C="tmx-confirms:"+ART;
 const LSKEY_P="tmx-prop:"+ART;
 // この作業ファイルで「MTを実行する」を押した履歴があれば runMT を true に上書き（翻訳欄へ反映済み）
 try{if(localStorage.getItem("kotonoha-runmt:"+ART)==="1")RUNMT=true;}catch(e){}
+// 複数インスタンス対策：同じ記事を複数ウィンドウで開いたとき、最新以外は DISABLED=true にして
+// 保存・編集を無効化し、互いの上書き消失を防ぐ（保存経路はすべて DISABLED で no-op）。
+let DISABLED=false;
 let edits={};
 try{edits=JSON.parse(localStorage.getItem(LSKEY)||"{}");}catch(e){edits={};}
-function saveEdits(){try{localStorage.setItem(LSKEY,JSON.stringify(edits));}catch(e){}scheduleAutoSave();}
+function saveEdits(){if(DISABLED)return;try{localStorage.setItem(LSKEY,JSON.stringify(edits));}catch(e){}scheduleAutoSave();}
 function editedCount(){return Object.keys(edits).length;}
 function updateEditedCount(){const el=document.getElementById("editcount");if(el)el.textContent=editedCount()?`編集 ${editedCount()} 件`:"";}
 // confirmed segments (TEP sign-off). Only confirmed rows are written back to Live_TM.
 let confirms={};
 try{confirms=JSON.parse(localStorage.getItem(LSKEY_C)||"{}");}catch(e){confirms={};}
-function saveConfirms(){try{localStorage.setItem(LSKEY_C,JSON.stringify(confirms));}catch(e){}scheduleAutoSave();}
+function saveConfirms(){if(DISABLED)return;try{localStorage.setItem(LSKEY_C,JSON.stringify(confirms));}catch(e){}scheduleAutoSave();}
 // オートプロパゲーションで訳が挿入されたセグメント（Match列に "R" 表示）。
 let propagated={};
 try{propagated=JSON.parse(localStorage.getItem(LSKEY_P)||"{}");}catch(e){propagated={};}
-function saveProp(){try{localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}scheduleAutoSave();}
+function saveProp(){if(DISABLED)return;try{localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}scheduleAutoSave();}
 // ===== 操作の 戻る/やり直し（Undo/Redo）＝ edits/confirms/propagated のスナップショット =====
 // 確定・一括確定・置換・Repetition伝播・MT反映・訳文編集（保存単位）などの操作を1つずつ戻す/やり直す。
 // 訳文入力欄にフォーカス中の Ctrl+Z はブラウザ標準（文字単位）に任せる。
@@ -692,6 +700,7 @@ function updateUndoBtns(){var u=document.getElementById("undobtn"),r=document.ge
   document.addEventListener("focusin",function(e){var f=e.target.closest&&e.target.closest(".jaedit");if(f)snapPush();});
   document.addEventListener("keydown",function(e){
     if(!(e.ctrlKey||e.metaKey))return;
+    if(DISABLED)return;
     var ae=document.activeElement,tag=ae?((ae.tagName||"").toLowerCase()):"";
     if(ae&&(tag==="input"||tag==="textarea"||tag==="select"||ae.isContentEditable))return; // 編集欄は標準の取り消しに任せる
     var k=(e.key||"").toLowerCase();
@@ -702,6 +711,7 @@ function updateUndoBtns(){var u=document.getElementById("undobtn"),r=document.ge
 // 作業内容の自動保存（編集・確定のたびにデバウンスでサーバーへ保存。サーバーモードのみ）
 var _autoT=null;
 function scheduleAutoSave(){
+  if(DISABLED)return;
   if(!(window.__KT&&window.__KT.served))return;
   if(_autoT)clearTimeout(_autoT);
   _autoT=setTimeout(function(){_autoT=null;
@@ -948,7 +958,7 @@ function render(){
         :((s.st==="mt"&&!RUNMT&&plain(s.en))?withChips(esc(plain(s.en)),s.tags)
           :'<span class="japlaceholder">（MT未反映）</span>'));
     const jaCell=state.editMode
-      ? `<td class="ja">${paletteHTML(s)}<div class="jaedit" contenteditable="true" spellcheck="${SPELL?'true':'false'}" data-i="${idx}">${withChips(esc(jaCur),s.tags)}</div></td>`
+      ? `<td class="ja">${paletteHTML(s)}<div class="jaedit" contenteditable="${DISABLED?'false':'true'}" spellcheck="${SPELL?'true':'false'}" data-i="${idx}">${withChips(esc(jaCur),s.tags)}</div></td>`
       : `<td class="ja${edited?' isedited':''}${confirmed?' isconfirmed':''}">${jaView}</td>`;
     const sttag=s.st==="mt"?'<span class="sttag st-mt">MT</span>':'<span class="sttag st-tm">TM</span>';
     const statustag=(s.status==="notapproved")?'<span class="sttag st-unapp" title="未承認（信頼度低・XTM由来）">未承認</span>':'';
@@ -1419,6 +1429,7 @@ document.getElementById("rows").addEventListener("click",e=>{
 // 入力欄・ボタン等にフォーカス中は通常の Space（＝対象外）。訳文が空の行は確定不可。
 document.addEventListener("keydown",function(e){
   if(e.key!==" "&&e.code!=="Space")return;
+  if(DISABLED)return;
   var ae=document.activeElement, tag=ae?((ae.tagName||"").toLowerCase()):"";
   if(ae&&(tag==="input"||tag==="textarea"||tag==="select"||tag==="button"||tag==="a"||ae.isContentEditable))return;
   var tr=document.querySelector("#rows tr.selected");
@@ -1457,6 +1468,7 @@ function gotoNextSeg(){
 }
 document.addEventListener("keydown",function(e){
   if(e.key!=="Enter"||e.altKey||e.shiftKey)return;                         // Shift/Alt+Enter は既定（改行等）
+  if(DISABLED)return;
   if(e.isComposing||e.keyCode===229)return;                                // IME 変換確定の Enter は対象外
   var withCtrl=(e.ctrlKey||e.metaKey);                                     // Ctrl/⌘+Enter = 確定＋次へ（通常 Enter は移動のみ）
   var ae=document.activeElement, tag=ae?((ae.tagName||"").toLowerCase()):"";
@@ -1577,6 +1589,7 @@ function _hmOf(full){var m=/(\d{1,2}):(\d{2})(?::\d{2})?\s*$/.exec(String(full||
 // 保存表示＝ラベル＋HH:MM（ツールチップにフルの年月日時分秒）
 function setSaved(label, full){var t=document.getElementById("savedat");if(!t)return;full=String(full||"");t.textContent=label+" "+_hmOf(full);t.title=full||label;}
 function saveWIP(){
+  if(DISABLED){return Promise.resolve();}   // 無効化ウィンドウは保存しない（上書き防止）
   try{localStorage.setItem(LSKEY,JSON.stringify(edits));localStorage.setItem(LSKEY_C,JSON.stringify(confirms));}catch(e){}
   var tag=document.getElementById("savedat");
   if(KTX.served){
@@ -1702,12 +1715,47 @@ if(KTX.served){apiT("/api/load-edits?art="+encodeURIComponent(ART)).then(functio
   }
 }).catch(function(){});}
 // タブを閉じる/隠す直前に保存をフラッシュ（keepalive）。取りこぼし防止。サーバーモードのみ。
-function flushSave(){ if(!(window.__KT&&window.__KT.served))return;
+function flushSave(){ if(DISABLED)return; if(!(window.__KT&&window.__KT.served))return;
   try{ fetch("/api/save-edits",{method:"POST",keepalive:true,
     headers:{"X-KT-Token":KTX.token,"Content-Type":"application/json"},
     body:JSON.stringify({art:ART,edits:edits,confirms:confirms,propagated:propagated})}); }catch(e){} }
 window.addEventListener("pagehide",flushSave);
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flushSave();});
+// フィールドを離れたら即サーバー保存（取りこぼし最小化・有効ウィンドウのみ）
+document.addEventListener("focusout",function(e){ if(DISABLED)return; var f=e.target.closest&&e.target.closest(".jaedit"); if(f){ try{flushSave();}catch(_){ } } });
+// ===== 複数インスタンスの排他制御：同じ記事は「最新ウィンドウ」のみ有効、他は無効化（編集・保存を停止）=====
+// ※ハブのプロジェクト画面はこのテンプレート対象外＝常に有効。参照専用ポップアウト(?view=ref)も対象外。
+function setDisabled(f){
+  if(DISABLED===f)return; DISABLED=f;
+  document.body.classList.toggle("ktdisabled",f);
+  var bar=document.getElementById("ktdisbar");
+  if(f&&!bar){
+    bar=document.createElement("div"); bar.id="ktdisbar";
+    var sp=document.createElement("span");
+    sp.textContent="⚠ この記事は別の新しいウィンドウで開かれています。上書き消失を防ぐため、この画面の編集・保存を停止しました。";
+    var btn=document.createElement("button"); btn.type="button"; btn.textContent="この画面で編集する";
+    btn.addEventListener("click",function(){ if(window.__ktClaim)window.__ktClaim(); });
+    bar.appendChild(sp); bar.appendChild(btn); document.body.appendChild(bar);
+  }
+  if(bar)bar.style.display=f?"flex":"none";
+  try{render();}catch(e){}
+}
+(function(){
+  if(!(window.__KT&&window.__KT.served))return;               // 編集はサーバーモードのみ
+  var view=""; try{view=(new URL(location.href)).searchParams.get("view")||"";}catch(e){}
+  if(view==="ref")return;                                      // 参照専用ポップアウトは対象外
+  var key="kotonoha-edit:"+((window.__KT.pid||window.__KT.doc||ART)||"demo");   // 記事ごと
+  var ch; try{ch=new BroadcastChannel(key);}catch(e){return;}
+  var myId=Math.random().toString(36).slice(2);
+  var myTs=Date.now();
+  function claim(){ myTs=Date.now(); setDisabled(false); try{ch.postMessage({t:"claim",id:myId,ts:myTs});}catch(e){} }
+  window.__ktClaim=claim;
+  ch.onmessage=function(ev){ var m=ev.data||{}; if(m.t!=="claim"||m.id===myId)return;
+    if(m.ts>myTs||(m.ts===myTs&&m.id>myId)){ setDisabled(true); }         // 相手が新しい → 自分を無効化
+    else { try{ch.postMessage({t:"claim",id:myId,ts:myTs});}catch(e){} }  // 自分が新しい → 主張し返す（相手を無効化）
+  };
+  claim();                                                     // 読み込み時に最新として主張
+})();
 // 翻訳 / サマリー タブ切替
 function switchVTab(v){
   document.getElementById("view-work").hidden=(v!=="work");
