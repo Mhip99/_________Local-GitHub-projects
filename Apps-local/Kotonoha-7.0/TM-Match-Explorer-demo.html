@@ -536,6 +536,7 @@ body.spellon .spellbtn{display:inline-flex;}
       <div class="qaopts">
         <label class="qachk"><input type="checkbox" id="qa_unconf" checked> 未確定・未訳の検出 <span class="qadesc">（確定していない行／訳文が空の行）</span></label>
         <label class="qachk"><input type="checkbox" id="qa_numtag" checked> 数値・タグの不一致 <span class="qadesc">（原文と訳で数値や {n} が食い違う行）</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_tags" checked> 未定義タグの参照 <span class="qadesc">（訳文が、そのセグメントに無い {n} タグを参照＝既訳由来の迷子タグ）</span></label>
         <label class="qachk"><input type="checkbox" id="qa_lt"> 英語スペル・文法（LanguageTool） <span class="qadesc">（全訳文をローカル点検・要 LT 起動・外部送信なし）</span></label>
         <label class="qachk"><input type="checkbox" id="qa_claude"> 日本語/訳文/用語（Claude 点検） <span class="qadesc">（書き出し→Claude点検→結果を反映の2段階）</span></label>
       </div>
@@ -630,7 +631,7 @@ function tagLabel(t){
 }
 function chipHTML(ph,tags){const t=(tags&&tags[ph])||("tag "+ph);
   return '<span class="tag" data-ph="'+ph+'" contenteditable="false" title="'+esc(t)+'">'+esc(ph)+'</span>';}
-function withChips(htmlStr,tags){return String(htmlStr).replace(/\{(\d+)\}/g,(m,n)=>chipHTML(n,tags));}
+function withChips(htmlStr,tags){return String(htmlStr).replace(/\{(\d+)\}/g,(m,n)=>((tags&&(n in tags))?chipHTML(n,tags):m));}  // 定義のある {n} だけチップ化（既訳由来の迷子タグは文字のまま表示）
 function paletteHTML(s){const ks=s.tags?Object.keys(s.tags):[];if(!ks.length)return "";
   ks.sort((a,b)=>a-b);
   return '<div class="palette"><span class="plab">タグ挿入:</span>'+ks.map(n=>'<span class="taginsert" data-ph="'+n+'" title="'+esc(s.tags[n])+'">'+esc(n)+'</span>').join("")+'</div>';}
@@ -1226,6 +1227,16 @@ function paintChecks(){
     for(var i=0;i<SEG.length;i++){ if(SEG[i]&&qaFlag(i))rows.push({i:i,text:snippet(plain(SEG[i].en))+"  →  "+snippet(jaValue(i))}); }
     addSection("数値・タグの不一致", rows);
   }
+  // 訳文が、そのセグメントに定義の無い {n} タグを参照している行（既訳由来の迷子タグ）
+  function runOrphanTags(){
+    var rows=[];
+    for(var i=0;i<SEG.length;i++){ var s=SEG[i]; if(!s)continue;
+      var def=s.tags||{}; var ja=jaValue(i)||""; var bad=[];
+      (ja.match(/\{\d+\}/g)||[]).forEach(function(tok){ var n=tok.slice(1,-1); if(!(n in def)&&bad.indexOf(tok)<0)bad.push(tok); });
+      if(bad.length)rows.push({i:i,text:"未定義タグ "+bad.join(" ")+"  ／  "+snippet(ja)});
+    }
+    addSection("未定義タグの参照（訳文）", rows);
+  }
   function runLT(done){
     var ids=[]; for(var i=0;i<SEG.length;i++){ if(SEG[i]&&flat(i))ids.push(i); }
     var rows=[], k=0;
@@ -1267,6 +1278,7 @@ function paintChecks(){
     clearResult(); qstat("");
     if(document.getElementById("qa_unconf").checked)runUnconfUntrans();
     if(document.getElementById("qa_numtag").checked)runNumTag();
+    if(document.getElementById("qa_tags")&&document.getElementById("qa_tags").checked)runOrphanTags();
     var after=function(){ if(document.getElementById("qa_claude").checked)exportClaude(); };
     if(document.getElementById("qa_lt").checked)runLT(after); else after();
   }
