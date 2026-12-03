@@ -3376,6 +3376,26 @@ elif a.cmd == "serve":
                 except Exception as e:
                     self._send(200, {"ok": False, "error": str(e)})
                 return
+            if u.path == "/api/open-app":
+                # 現在の記事を「アプリモード（--app）」で開く＝アドレスバー/ブックマーク/タブの無い枠なし窓（作業領域を最大化）。
+                try:
+                    url = (payload.get("url") or "").strip()
+                    pu = urllib.parse.urlparse(url)
+                    if pu.scheme not in ("http", "https") or (pu.hostname not in ("127.0.0.1", "localhost", "::1")):
+                        self._send(200, {"ok": False, "error": "ローカルの http(s) URL のみ許可します"}); return
+                    cands = [
+                        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+                        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+                        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+                    ]
+                    exe = next((p for p in cands if os.path.isfile(p)), "")
+                    if not exe:
+                        self._send(200, {"ok": False, "error": "Edge/Chrome の実行ファイルが見つかりません"}); return
+                    subprocess.Popen([exe, "--app=" + url, "--window-size=1500,950"])  # リスト形式・shellなし
+                    self._send(200, {"ok": True}); return
+                except Exception as e:
+                    self._send(200, {"ok": False, "error": str(e)}); return
             if u.path == "/api/start-lt":
                 # LanguageTool を手動起動（固定 bat・ユーザー入力なし）。既に 8081 で起動中なら何もしない。
                 try:

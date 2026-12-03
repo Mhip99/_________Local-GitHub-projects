@@ -443,7 +443,7 @@ body.spellon .spellbtn{display:inline-flex;}
     <button class="vtab" id="vt-summary" data-v="summary" aria-pressed="false" type="button" title="サマリータブ：ファイル/TM/プロジェクト情報と区分別の件数・統計">サマリー</button>
     <span class="filepill"><span class="dot"></span>DomoStats Connector <span class="demoflag">DEMO</span></span>
     <button class="themebtn" id="winreload" type="button" title="このウィンドウを再読み込み">↻ 再読み込み</button>
-    <a class="themebtn" id="winnewtab" href="#" title="別タブで開く">⧉ 別タブで開く</a>
+    <a class="themebtn" id="winnewtab" href="#" title="アドレスバー/ブックマーク/タブの無い枠なしウィンドウ（アプリモード）で開く＝作業領域を最大化">⧉ 枠なしで開く</a>
     <button class="themebtn" id="winsaveclose" type="button" hidden title="作業内容を保存してこのタブを閉じる">保存して閉じる ×</button>
     <button class="themebtn" id="wintepdone" type="button" hidden title="確定した訳をマッチ元のTMへ書き戻し、このプロジェクトを完了にしてタブを閉じる">TEP完了 ✓</button>
     <button class="themebtn" id="themebtn" type="button">◐ テーマ切替</button>
@@ -1608,8 +1608,15 @@ function maybeWriteTMThen(after){
   var rl=document.getElementById("winreload");if(rl)rl.addEventListener("click",function(){location.reload();});
   var nt=document.getElementById("winnewtab");if(nt){nt.setAttribute("href","#");
     nt.addEventListener("click",function(e){e.preventDefault();
-      var w=Math.min(1600,(window.screen&&screen.availWidth)||1440),h=Math.min(1000,(window.screen&&screen.availHeight)||900);
-      window.open(location.href,"_blank","noopener,popup,width="+w+",height="+h);});}   // 枠なしウィンドウ（URL/ブックマークバーなし）
+      var url=location.href;
+      function popup(){var w=Math.min(1600,(window.screen&&screen.availWidth)||1440),h=Math.min(1000,(window.screen&&screen.availHeight)||900);
+        window.open(url,"_blank","noopener,popup,width="+w+",height="+h);}   // フォールバック（細いURLバーは残る）
+      if(window.__KT&&window.__KT.served){
+        apiT("/api/open-app",{method:"POST",body:JSON.stringify({url:url})})
+          .then(function(d){ if(!(d&&d.ok)){ alert("アプリモードで開けませんでした（"+((d&&d.error)||"不明")+"）。通常の別窓で開きます。"); popup(); } })
+          .catch(function(){ popup(); });
+      } else { popup(); }
+    });}   // アプリモード＝アドレスバー/ブックマーク/タブ無しの枠なし窓（作業領域を最大化）
   var sc=document.getElementById("winsaveclose");
   // 「保存して閉じる」は iframe 内（サーバーモードで実ドキュメント）表示時のみ有効
   if(sc && KTX.served && KTX.doc && window.parent && window.parent!==window){
