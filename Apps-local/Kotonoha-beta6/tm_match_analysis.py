@@ -321,8 +321,9 @@ def analyze(src):
             else:
                 # \u30de\u30c3\u30c1\u7387 \u226474% \u3067\u3082\u3001TM \u306b\u65e2\u8a33\u304c\u3042\u308c\u3070\u985e\u4f3c\u5ea6\u306e\u9ad8\u3044\u9806\u306b\u5019\u88dc\u3092\u5c65\u6b74\u3078\uff08\u4e0a\u4f4d\u306f UI \u304c5\u4ef6\u305a\u3064\u8868\u793a\uff09\u3002
                 bh = topk_fuzzy(sn, 50)
+                # \u226474% \u3067\u3082\u3001\u6700\u3082\u8fd1\u3044\u5019\u88dc(bestk)\u304c\u3042\u308c\u3070 Fuzzy \u3068\u540c\u69d8\u306e\u5dee\u5206(\u8ffd\u52a0=\u592a\u5b57/\u524a\u9664=\u53d6\u6d88\u7dda)\u3092\u9069\u7528\u3002\u5019\u88dc\u304c\u7121\u3051\u308c\u3070\u5168\u6587\u3092\u8ffd\u52a0\u6271\u3044\u3002
                 rows.append({"b":"<=74%","cat":"Added","pct":pct if bestk else "0.0","st":"mt",
-                             "en":[["add", s]],"tm":"\u2014","ja":[],"hist":bh,
+                             "en":(tok_diff(bestk, s) if bestk else [["add", s]]),"tm":"\u2014","ja":[],"hist":bh,
                              "glossary":glossary_hits(sn),"srctm":"","status":""})
                 # MT \u3092\u5916\u90e8AI\u3067\u4f5c\u308b\u969b\u3001\u6307\u5b9aTM\u306e\u8a72\u5f53\u65e2\u8a33\uff08\u6700\u3082\u8fd1\u3044\u5019\u88dc\u30fb\u4e0a\u4f4d5\u4ef6\uff09\u3092\u5fc5\u305a\u53c2\u7167\u3067\u304d\u308b\u3088\u3046\u540c\u68b1\u3059\u308b
                 mt_todo.append({"i":i, "en":s, "pct":float(pct if bestk else 0.0),
