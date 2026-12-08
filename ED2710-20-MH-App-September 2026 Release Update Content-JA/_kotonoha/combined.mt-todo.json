@@ -1,5 +1,5 @@
 {
- "count": 11,
+ "count": 7,
  "articles": [
   {
    "art": "September 2026 Release Update Overview",
@@ -7,260 +7,12 @@
    "title": "September 2026 Release Update Overview",
    "source": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\1_en\\September 2026 Release Update Overview.docx",
    "segs": 12,
-   "mt": 11
+   "mt": 7
   }
  ],
  "segments": [
   {
    "gi": 0,
-   "art": "September 2026 Release Update Overview",
-   "i": 1,
-   "en": "Our team has introduced new features and enhancements available as part of the September 25, 2026 release.",
-   "pct": 43.8,
-   "glossary": [
-    {
-     "en": "TEAM",
-     "ja": "チーム"
-    },
-    {
-     "en": "New features and enhancements",
-     "ja": "新機能と機能拡張"
-    },
-    {
-     "en": "Available",
-     "ja": "利用できます"
-    },
-    {
-     "en": "September",
-     "ja": "9月"
-    }
-   ],
-   "tm_candidates": [
-    {
-     "ja": "2025年9月24日に利用可能になったDomoの新機能についてのお知らせです。",
-     "en": "our team has been hard at work creating new features available on september 24, 2025.",
-     "pct": 43.8
-    },
-    {
-     "ja": "これらの機能は、2023年3月リリースの一部です。",
-     "en": "these features are part of the march 2023 release.",
-     "pct": 38.5
-    },
-    {
-     "ja": "新機能と機能拡張",
-     "en": "new features and enhancements",
-     "pct": 38.1
-    },
-    {
-     "ja": "以下の機能拡張は2022年10月リリースの一部です。",
-     "en": "the following enhancements are part of the october 2022 release.",
-     "pct": 37.0
-    },
-    {
-     "ja": "以下の機能は2022年10月リリースの一部です。",
-     "en": "the following features are part of the october 2022 release.",
-     "pct": 37.0
-    }
-   ]
-  },
-  {
-   "gi": 1,
-   "art": "September 2026 Release Update Overview",
-   "i": 2,
-   "en": "This release includes improved data modeling and visualization integration, unifying the semantic modeling experience across Analyzer, App Studio, card and page filters, and Dashboards.",
-   "pct": 29.3,
-   "glossary": [
-    {
-     "en": "Release",
-     "ja": "リリース"
-    },
-    {
-     "en": "includes",
-     "ja": "含まれるもの："
-    },
-    {
-     "en": "data modeling",
-     "ja": "データモデリング"
-    },
-    {
-     "en": "Visualization",
-     "ja": "可視化"
-    },
-    {
-     "en": "Semantic Modeling",
-     "ja": "セマンティックモデリング"
-    },
-    {
-     "en": "App",
-     "ja": "App"
-    },
-    {
-     "en": "CARD",
-     "ja": "カード"
-    },
-    {
-     "en": "Page",
-     "ja": "ページ"
-    }
-   ],
-   "tm_candidates": [
-    {
-     "ja": "{1}本リリースでは、Appコンポーネント、クラウド統合、DomoStats、Googleアドイン、ワークフローに関する新機能と強化された機能を提供します。",
-     "en": "this release includes new features and enhancements in app components, cloud integration, domostats, google add-ins, and workflows.",
-     "pct": 29.3
-    },
-    {
-     "ja": "Appのコンポーネント、App Studio、カード、クラウド統合全体の差分アップデートと解決済みの問題をドキュメント化したマイナーリリースノート。",
-     "en": "minor release notes documenting incremental updates and resolved issues across app components, app studio, cards, and cloud integrations.",
-     "pct": 28.6
-    },
-    {
-     "ja": "{1} <g id=\"i12\">{2}</g>今回のリリースでは、App Studio、ワークフロー、Domo AI、Magic ETL、Cloud Amplifierなどの機能がアップデートされました。 ",
-     "en": "with this release you'll see updates to app studio, workflows, domo.ai, magic etl, cloud amplifier, and other feature enhancements.",
-     "pct": 23.3
-    },
-    {
-     "ja": "{1}本リリースで提供される新機能と機能拡張は、次のとおりです。管理とガバナンス、APIクライアント作成、クラウド統合、ダッシュボードレイアウト、フィルターおよび変数、新しいナビゲーション、Magic ETLの新しいタイル、ワークフロー。",
-     "en": "this release includes new features and enhancements for admin and governance, api client create, cloud integration, dashboard layout, filter and variables, new navigation, new tiles in magic etl, and workflows.",
-     "pct": 22.2
-    },
-    {
-     "ja": "{1}このリリースでは、アクティビティログ、AIチャット、App Studio、Cloud Amplifier、コネクター、DomoStatsのグループレポート、グループ、Magic ETL、PDP、およびワークフローの更新が導入されます。",
-     "en": "this release introduces updates to activity logs, ai chat, app studio, cloud amplifier, connectors, domostats group reports, groups, magic etl, pdp, and workflows.",
-     "pct": 21.3
-    }
-   ]
-  },
-  {
-   "gi": 2,
-   "art": "September 2026 Release Update Overview",
-   "i": 3,
-   "en": "Support is added for Magic ETL DataSets, DataSet Views, and Snowflake DataSets to reduce redundant data and enhance model efficiency.",
-   "pct": 32.0,
-   "glossary": [
-    {
-     "en": "Support",
-     "ja": "サポート"
-    },
-    {
-     "en": "Is added",
-     "ja": "追加された"
-    },
-    {
-     "en": "Magic ETL",
-     "ja": "Magic ETL"
-    },
-    {
-     "en": "DataSet",
-     "ja": "DataSet"
-    },
-    {
-     "en": "snowflake",
-     "ja": "雪の結晶"
-    },
-    {
-     "en": "DataSets",
-     "ja": "DataSet"
-    },
-    {
-     "en": "data",
-     "ja": "データ"
-    },
-    {
-     "en": "Enhance",
-     "ja": "拡張"
-    },
-    {
-     "en": "Model",
-     "ja": "モデル"
-    }
-   ],
-   "tm_candidates": [
-    {
-     "ja": "この機能はMagic ETL内にあり、DataSet全体ではなく、必要に応じてデータの特定のサブセクションのみを更新できるため、時間を節約でき、効率が向上します。",
-     "en": "this feature is inside of magic etl and allows you to update only certain subsections of your data when needed, instead of the whole dataset, saving time and increasing efficiency.",
-     "pct": 32.0
-    },
-    {
-     "ja": "DataSet、DataSetビュー、データモデル",
-     "en": "datasets, dataset views, & data models",
-     "pct": 30.8
-    },
-    {
-     "ja": "DomoのMagic ETLはドラッグ＆ドロップ操作に対応しており、プログラミングの経験がなくても、簡単にデータを結合し、強化できます。",
-     "en": "domo’s drag-and-drop magic etl makes it easy to combine and enhance your data, with no coding experience required.",
-     "pct": 26.3
-    },
-    {
-     "ja": "インシデントのトレンドを監視し、インシデント数を減らす方法を特定します。",
-     "en": "monitor trends for incidents and find ways to reduce incident counts.",
-     "pct": 25.8
-    },
-    {
-     "ja": "DataSet に関しては、こちらを参照してください：Domo にDataSetを追加するには",
-     "en": "for more information about datasets, see adding datasets to domo .",
-     "pct": 25.8
-    }
-   ]
-  },
-  {
-   "gi": 3,
-   "art": "September 2026 Release Update Overview",
-   "i": 4,
-   "en": "Databricks writeback is now supported for Azure-hosted Domo instances.",
-   "pct": 37.5,
-   "glossary": [
-    {
-     "en": "Databricks",
-     "ja": "Databricks"
-    },
-    {
-     "en": "Writeback",
-     "ja": "ライトバック"
-    },
-    {
-     "en": "Now",
-     "ja": "今すぐ"
-    },
-    {
-     "en": "Supported",
-     "ja": "サポートされている OS"
-    },
-    {
-     "en": "DOMO",
-     "ja": "Domo"
-    }
-   ],
-   "tm_candidates": [
-    {
-     "ja": "AGGREGATEはストアドファンクションではサポートされていません",
-     "en": "aggregate is not supported for stored functions",
-     "pct": 37.5
-    },
-    {
-     "ja": "Cost Reportでサポートされているのは1日のみです。",
-     "en": "only 1 day is supported for cost report.",
-     "pct": 35.3
-    },
-    {
-     "ja": "FULLTEXT索引はパーティショニングされた表でサポートされていません",
-     "en": "fulltext index is not supported for partitioned tables.",
-     "pct": 35.3
-    },
-    {
-     "ja": "このDataSetでは、サブセット処理はサポートされていません。",
-     "en": "subset processing is not supported for this dataset.",
-     "pct": 35.3
-    },
-    {
-     "ja": "演算{operation}はフィールド{field}ではサポートされていません。",
-     "en": "operation {operation} is not supported for field {field}.",
-     "pct": 35.3
-    }
-   ]
-  },
-  {
-   "gi": 4,
    "art": "September 2026 Release Update Overview",
    "i": 5,
    "en": "Additional features include enhanced management and safety for custom app packages, usage visibility, and guarded deletion.",
@@ -324,7 +76,7 @@
    ]
   },
   {
-   "gi": 5,
+   "gi": 1,
    "art": "September 2026 Release Update Overview",
    "i": 6,
    "en": "The Domo Sandbox MCP Toolkit provides orchestration and management tools for Sandbox repositories.",
@@ -388,7 +140,7 @@
    ]
   },
   {
-   "gi": 6,
+   "gi": 2,
    "art": "September 2026 Release Update Overview",
    "i": 7,
    "en": "Cloud Integrations now support registering custom fiscal and standard calendar tables to enable accurate reporting for non-standard fiscal years.",
@@ -460,7 +212,7 @@
    ]
   },
   {
-   "gi": 7,
+   "gi": 3,
    "art": "September 2026 Release Update Overview",
    "i": 8,
    "en": "This release also introduces Beta capabilities including the Activity Log Webhook, which streams selected Activity Log events to external systems in real time.",
@@ -532,7 +284,7 @@
    ]
   },
   {
-   "gi": 8,
+   "gi": 4,
    "art": "September 2026 Release Update Overview",
    "i": 9,
    "en": "The Alerts and Workspaces MCP Toolkit enables Domo AI agents to manage Alerts and Workspaces conversationally, with full create, read, update, and delete functions, while respecting user permissions.",
@@ -608,7 +360,7 @@
    ]
   },
   {
-   "gi": 9,
+   "gi": 5,
    "art": "September 2026 Release Update Overview",
    "i": 10,
    "en": "App Broadcasting allows custom apps on the same Domo page to communicate with each other, enhancing workflow coordination.",
@@ -668,7 +420,7 @@
    ]
   },
   {
-   "gi": 10,
+   "gi": 6,
    "art": "September 2026 Release Update Overview",
    "i": 11,
    "en": "For more, see our {1}New Features{2}, {3}Release Notes - September 2026{4}, and {5}Domo Drop Videos{6}.",
