@@ -395,6 +395,8 @@ ap.add_argument("--cache-dir", dest="cache_dir", default="", help="run: index ca
 ap.add_argument("--port", type=int, default=8765, help="serve: local HTTP port (auto-advances if busy)")
 ap.add_argument("--mark-missing", dest="mark_missing", action="store_true",
                 help="export: wrap untranslated sentences with 〔未訳〕")
+ap.add_argument("--mode", default="final",
+                help="export: final=①最終版(TEP結果) / test=③自動下訳のみ / xliff=②XLIFF / legacy-tm=TM適用")
 a = ap.parse_args()
 
 def find_by_id(projects, pid):
@@ -492,10 +494,11 @@ sys.stdout.write(res or "")
 
 
 def create_project_full(projects, name, sources=None, main_tm="", product_tm="", sub_tms=None,
-                         run_mt=True, use_notapproved=True):
+                         run_mt=True, use_notapproved=True, auto_inject_mt=True):
     """Create a definition in one shot (used by the serve API). Caller saves.
     run_mt: 既訳のない(≤74%)セグメントのMTを翻訳欄に反映するか（False=英語のまま・MTは履歴へ）。
-    use_notapproved: 未承認(notapproved)のTUも Pre-translation 候補に使うか（False=approvedのみ）。"""
+    use_notapproved: 未承認(notapproved)のTUも Pre-translation 候補に使うか（False=approvedのみ）。
+    auto_inject_mt: 実行時に保存済み mt-done があれば自動で記事へ再反映するか（既定ON・ローカルのみ・課金なし）。"""
     pid = make_id(projects)
     projects.append({
         "id": pid, "type": "project", "name": name or pid, "status": "作成済",
@@ -505,6 +508,7 @@ def create_project_full(projects, name, sources=None, main_tm="", product_tm="",
         "sub_tms": [t for t in (sub_tms or []) if t],
         "run_mt": bool(run_mt),
         "use_notapproved": bool(use_notapproved),
+        "auto_inject_mt": bool(auto_inject_mt),
         "created": now(), "updated": now(),
     })
     return pid
@@ -680,7 +684,12 @@ def run_project(projects, store, pid, out_path="", engine="", template="",
     # 自動登録はしない（プロジェクトを作成するのはユーザーのみ）。
     artifacts = []
     produced = []   # 実行後にプロジェクト名タブで自動表示する作業ファイル（title+html）
+    # 保存済み MT訳（mt-done.jsonl）があれば実行時に自動で記事へ再反映する（既定ON）。
+    # ＝ローカル処理のみ（Anthropic 呼び出し無し＝課金なし）。auto_inject_mt=False で無効化可。
+    _auto_mt = p.get("auto_inject_mt", True)
+    mt_reinj_arts = 0; mt_reinj_segs = 0
     if os.path.exists(combined):
+        import re as _re
         data = json.load(open(combined, encoding="utf-8-sig"))
         for art in data.get("articles", []):
             htmlp = art.get("html", "")
@@ -688,10 +697,13 @@ def run_project(projects, store, pid, out_path="", engine="", template="",
                 continue
             # 再生成しても保存済みMT訳があれば自動で再反映（「実行」でMT反映が消えないように）
             md = htmlp + ".mt-done.jsonl"
-            if os.path.isfile(htmlp) and os.path.isfile(md):
+            if _auto_mt and os.path.isfile(htmlp) and os.path.isfile(md):
                 try:
-                    inject_mt_run(mode="single", html=htmlp, mt=md, capture=True)
-                    log("  MT再反映: %s" % os.path.basename(md))
+                    _r = inject_mt_run(mode="single", html=htmlp, mt=md, capture=True)
+                    _m = _re.search(r"filled:\s*(\d+)", (_r.get("log") or "")) if isinstance(_r, dict) else None
+                    _nf = int(_m.group(1)) if _m else 0
+                    mt_reinj_arts += 1; mt_reinj_segs += _nf
+                    log("  MT再反映: %s（%d セグメント）" % (os.path.basename(md), _nf))
                 except Exception as _e:
                     log("  WARN: MT再反映に失敗: %s" % _e)
             rec = {"title": art.get("title", ""), "html": htmlp,
@@ -700,6 +712,11 @@ def run_project(projects, store, pid, out_path="", engine="", template="",
             artifacts.append(rec)
             if art.get("title"):
                 produced.append({"title": art.get("title"), "html": htmlp})
+    if _auto_mt and mt_reinj_arts:
+        log("MT再反映（既定ON・mt-done から）: %d 記事 ／ 計 %d セグメント（ローカル処理・課金なし）"
+            % (mt_reinj_arts, mt_reinj_segs))
+    elif not _auto_mt:
+        log("MT再反映: 無効（auto_inject_mt=False）")
     p["artifacts"] = artifacts
     if p.get("status") in (None, "", "未解析", "作成済"):
         p["status"] = "作業中"
@@ -708,6 +725,7 @@ def run_project(projects, store, pid, out_path="", engine="", template="",
     save(store, projects)
     return {"ok": True, "out_dir": out_dir, "combined": combined,
             "registered": len(artifacts), "produced": produced,
+            "mt_reinjected": {"articles": mt_reinj_arts, "segments": mt_reinj_segs, "enabled": bool(_auto_mt)},
             "project": (p.get("name") or p.get("id")), "log": out_text}
 
 
@@ -739,11 +757,29 @@ def _seg_from_html(html):
     except Exception:
         return None
 
-def export_json_from_tep(art, out_path, store):
-    """JSON記事の『出力』: 記事の訳文（Pre-translation の結果＋MT＋保存済み編集）を
-    uidmap 経由で元 JSON に適用し、翻訳済み JSON を出力（TMの再照合はしない）。
+def build_out_path(dest, src_basename, ext, suffix="", src_path=""):
+    """出力先 dest に、ソース名＋用途サフィックス＋拡張子で安全なファイルパスを作る。
+    既存があれば -2,-3… で回避し、絶対に上書きしない。ソースパスと一致する出力は拒否。"""
+    import re
+    stem = os.path.splitext(os.path.basename(src_basename or ""))[0]
+    safe = re.sub(r'[\\/:*?"<>|]+', "_", stem).strip() or "translated"
+    base = safe + (suffix or "")
+    def _same(a, b):
+        try:
+            return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+        except Exception:
+            return False
+    cand = os.path.join(dest, base + ext); n = 2
+    while os.path.exists(cand) or (src_path and _same(cand, src_path)):
+        cand = os.path.join(dest, "%s-%d%s" % (base, n, ext)); n += 1
+    return cand
+
+
+def export_from_tep(art, out_path, store, ignore_edits=False):
+    """記事の『出力①/③』: TEP の訳文（下訳＋MT＋保存済み編集）を uidmap 経由で元ソース形式に
+    適用して翻訳版を出力（TM の再照合はしない）。ignore_edits=True なら _wip の人手編集を使わず
+    自動下訳（TM事前翻訳＋注入 MT）のみ＝③テスト版。対応形式は doc_io（.json/.txt/.docx/.xlsx）。
     art は生成物 dict（html/title/source）。"""
-    import json_io
     html = art.get("html", "")
     if not (html and os.path.isfile(html)):
         return {"ok": False, "error": "作業ファイル(HTML)が見つかりません"}
@@ -752,21 +788,23 @@ def export_json_from_tep(art, out_path, store):
         return {"ok": False, "error": "uidmap が見つかりません: %s" % uidmap}
     m = json.load(open(uidmap, encoding="utf-8-sig"))
     uids = m.get("uids", [])
-    jpath = m.get("json", "") or art.get("source", "")
-    if not (jpath and os.path.isfile(jpath)):
-        return {"ok": False, "error": "元 JSON が見つかりません: %s" % jpath}
+    # 後方互換: 新スキーマ source → 旧スキーマ json → art.source
+    spath = m.get("source", "") or m.get("json", "") or art.get("source", "")
+    if not (spath and os.path.isfile(spath)):
+        return {"ok": False, "error": "元ソースが見つかりません: %s" % spath}
     seg = _seg_from_html(open(html, encoding="utf-8").read())
     if seg is None:
         return {"ok": False, "error": "作業ファイルからSEGを取得できません"}
-    # 保存済み編集（_wip）をオーバーレイ（記事名＝TEPのタイトルでキー化）
+    # 保存済み編集（_wip）をオーバーレイ（記事名＝TEPのタイトルでキー化）。③テスト版は使わない。
     edits = {}
-    try:
-        safe = ("".join(("_" if c in '\\/:*?"<>|' else c) for c in (art.get("title") or ""))[:120]) or "untitled"
-        wip = os.path.join(os.path.dirname(os.path.abspath(store)), "_wip", safe + ".json")
-        if os.path.isfile(wip):
-            edits = (json.load(open(wip, encoding="utf-8")).get("edits") or {})
-    except Exception:
-        edits = {}
+    if not ignore_edits:
+        try:
+            safe = ("".join(("_" if c in '\\/:*?"<>|' else c) for c in (art.get("title") or ""))[:120]) or "untitled"
+            wip = os.path.join(os.path.dirname(os.path.abspath(store)), "_wip", safe + ".json")
+            if os.path.isfile(wip):
+                edits = (json.load(open(wip, encoding="utf-8")).get("edits") or {})
+        except Exception:
+            edits = {}
     def plain_ja(s):
         return "".join(t for op, t in (s.get("ja") or []) if op != "del")
     trans = {}; applied = 0
@@ -784,9 +822,136 @@ def export_json_from_tep(art, out_path, store):
         os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     except Exception:
         pass
-    res = json_io.apply(jpath, out_path, trans)
+    ext = os.path.splitext(spath)[1].lower()
+    if ext == ".json":
+        import json_io
+        res = json_io.apply(spath, out_path, trans)
+    else:
+        import doc_io
+        res = doc_io.apply(spath, out_path, trans)
     return {"ok": True, "out": out_path, "applied": applied,
             "filled": (res.get("filled") if isinstance(res, dict) else None)}
+
+
+# 後方互換エイリアス（旧名での呼び出しを維持）
+def export_json_from_tep(art, out_path, store):
+    return export_from_tep(art, out_path, store, ignore_edits=False)
+
+
+def export_xliff_from_tep(art, out_path, store):
+    """記事の『出力②』: 記事 SEG＋_wip（編集/確定）から XLIFF 1.2 を書き出す。
+    ブラウザ側 exportXliff と同じ state/qualifier/note 規則をサーバー側に移植。"""
+    html = art.get("html", "")
+    if not (html and os.path.isfile(html)):
+        return {"ok": False, "error": "作業ファイル(HTML)が見つかりません"}
+    seg = _seg_from_html(open(html, encoding="utf-8").read())
+    if seg is None:
+        return {"ok": False, "error": "作業ファイルからSEGを取得できません"}
+    # _wip の編集・確定を読む
+    edits = {}; confirms = {}
+    try:
+        safe = ("".join(("_" if c in '\\/:*?"<>|' else c) for c in (art.get("title") or ""))[:120]) or "untitled"
+        wip = os.path.join(os.path.dirname(os.path.abspath(store)), "_wip", safe + ".json")
+        if os.path.isfile(wip):
+            w = json.load(open(wip, encoding="utf-8"))
+            edits = (w.get("edits") or {}); confirms = (w.get("confirms") or {})
+    except Exception:
+        edits = {}; confirms = {}
+
+    def plain(parts):
+        return "".join(t for op, t in (parts or []) if op != "del")
+
+    def xesc(s):
+        return (str(s or "").replace("&", "&amp;").replace("<", "&lt;")
+                .replace(">", "&gt;").replace('"', "&quot;"))
+
+    orig = os.path.basename(art.get("source", "") or (art.get("title", "") or "export"))
+    rows = []
+    for i, s in enumerate(seg):
+        src = plain(s.get("en"))
+        ed = (str(i) in edits) or (i in edits)
+        conf = (str(i) in confirms) or (i in confirms)
+        tgt = (edits.get(str(i)) if ed else None)
+        if tgt is None:
+            tgt = plain(s.get("ja"))
+        st = s.get("st", ""); band = s.get("b", ""); pct = s.get("pct", "")
+        sq = ""
+        if conf:
+            state = "final"
+        elif ed:
+            state = "translated"
+        elif st == "mt":
+            state = "needs-review-translation"; sq = "mt-suggestion"
+        elif band in ("ICE", "100%"):
+            state = "translated"; sq = "exact-match"
+        else:
+            state = "needs-review-translation"; sq = "fuzzy-match"
+        sqattr = (' state-qualifier="%s"' % sq) if (not conf and not ed and sq) else ""
+        note = ("TM match: %s %s%%" % (band, pct)
+                + (" | MT" if st == "mt" else "") + (" | edited" if ed else "")
+                + (" | confirmed" if conf else ""))
+        rows.append(
+            '      <trans-unit id="%d" approved="%s">\n'
+            '        <source xml:lang="en-US">%s</source>\n'
+            '        <target xml:lang="ja-JP" state="%s"%s>%s</target>\n'
+            '        <note>%s</note>\n'
+            '      </trans-unit>'
+            % (i + 1, ("yes" if (conf or ed) else "no"),
+               xesc(src), state, sqattr, xesc(tgt), xesc(note)))
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">\n'
+           '  <file original="%s" source-language="en-US" target-language="ja-JP" datatype="plaintext">\n'
+           '    <body>\n%s\n    </body>\n  </file>\n</xliff>\n'
+           % (xesc(orig), "\n".join(rows)))
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    except Exception:
+        pass
+    open(out_path, "w", encoding="utf-8", newline="\n").write(xml)
+    return {"ok": True, "out": out_path, "applied": len(rows)}
+
+
+def export_tep_project(projects, store, pid, mode="final", out_path="", log=print):
+    """TEP 結果からの出力: final=①最終版(人手編集込み)／test=③自動下訳のみ／xliff=②XLIFF。
+    各 artifact ごとにソース名＋サフィックスで安全に出力（既存は連番・絶対に上書きしない）。"""
+    p = find_by_id(projects, pid)
+    if not p:
+        return {"ok": False, "error": "プロジェクトが見つかりません: %s" % pid}
+    arts = list(p.get("artifacts") or [])
+    if not arts and p.get("html"):
+        arts = [{"title": p.get("title", ""), "html": p.get("html", ""), "source": p.get("source", "")}]
+    arts = [a for a in arts if a.get("html") and os.path.isfile(a["html"])
+            and os.path.isfile(a["html"] + ".uidmap.json")]
+    if not arts:
+        return {"ok": False, "error": "TEP 記事（uidmap 付き）が見つかりません。先に『実行』してください。"}
+    dest = export_dest_for(p, out_path)
+    outs = []; total = 0; errs = []
+    for a in arts:
+        src = a.get("source", "")
+        try:
+            um = json.load(open(a["html"] + ".uidmap.json", encoding="utf-8-sig"))
+            src = um.get("source", "") or um.get("json", "") or src
+        except Exception:
+            pass
+        srcbase = os.path.basename(src) or (a.get("title", "") or "translated")
+        if mode == "xliff":
+            outp = build_out_path(dest, srcbase, ".xliff", "", src_path=src)
+            res = export_xliff_from_tep(a, outp, store)
+        else:
+            ext = (os.path.splitext(src)[1] or ".txt").lower()
+            suffix = "-test" if mode == "test" else "-ja"
+            outp = build_out_path(dest, srcbase, ext, suffix, src_path=src)
+            res = export_from_tep(a, outp, store, ignore_edits=(mode == "test"))
+        if res.get("ok"):
+            total += (res.get("applied") or 0); outs.append(outp)
+            log("出力(%s)『%s』→ %s（%d）" % (mode, a.get("title", ""), outp, res.get("applied", 0)))
+        else:
+            errs.append("%s: %s" % (a.get("title", ""), res.get("error")))
+            log("WARN: 出力失敗 %s: %s" % (a.get("title", ""), res.get("error")))
+    if not outs:
+        return {"ok": False, "error": ("; ".join(errs) or "出力に失敗しました")}
+    return {"ok": True, "mode": mode, "out_dir": dest, "outs": outs, "out": outs[0],
+            "names": [os.path.basename(x) for x in outs], "applied": total, "errors": errs}
 
 
 def export_project(projects, store, pid, out_path="", cache_dir="",
@@ -902,8 +1067,11 @@ def project_details(projects, pid):
         "status": p.get("status", ""),
         "sources": len(p.get("sources") or []),
         "main_tm": os.path.basename(p.get("main_tm", "")),
+        "main_tm_path": p.get("main_tm", ""),
         "product_tm": bool(p.get("product_tm")),
+        "product_tm_path": p.get("product_tm", ""),
         "sub_tms": len(p.get("sub_tms") or []),
+        "sub_tms_paths": list(p.get("sub_tms") or []),
         "last_run": p.get("last_run", ""),
         "updated": p.get("updated", ""),
         "artifacts": [{"title": a.get("title", ""), "html": a.get("html", ""),
@@ -1481,6 +1649,9 @@ def build_rows(projects, served=False):
             "segs": p.get("segs"), "mt": p.get("mt"), "memo": p.get("memo", ""),
             "due": p.get("due", ""), "updated": p.get("updated", ""),
             "source": src,
+            "main_tm": p.get("main_tm", ""), "product_tm": p.get("product_tm", ""),
+            "sub_tms": list(p.get("sub_tms") or []),
+            "auto_inject_mt": p.get("auto_inject_mt", True),
             "uri": (("/article?id=" + row_id(p)) if (served and p.get("html"))
                     else (file_uri(p.get("html", "")) if p.get("html") else "")),
             "id": row_id(p),
@@ -1831,7 +2002,7 @@ function render(){
         } else {
           inner='<button class="run" type="button" data-pid="'+esc(p.pid)+'" data-cmd="'+esc(p.cmd)+'" data-n="'+p.n+'" title="クリックで解析＋Pre-translation を実行（結果はプロジェクト名タブに表示）">実行</button>';
         }
-        inner+='<button class="exp" type="button" data-pid="'+esc(p.pid)+'" title="TM を適用して元の形式で翻訳版を出力（.json/.docx/.xlsx 等。TEP確定→TM書き戻しの後に実行）">出力</button>';
+        inner+='<button class="exp" type="button" data-pid="'+esc(p.pid)+'" title="出力（3択）: ①最終版（TEP結果をソース形式で）／②XLIFF／③TM+MTテスト版。保存先・ファイル名は自動生成で既存を上書きしません。">出力</button>';
       } else {
         inner='<button class="run" type="button" data-pid="'+esc(p.pid)+'" data-cmd="'+esc(p.cmd)+'" data-n="'+p.n+'" title="クリックで実行コマンドをコピー ／ またはランチャー [P] で G → 番号 '+p.n+'">実行</button>';
       }
@@ -1875,7 +2046,8 @@ document.getElementById("rows").addEventListener("click",e=>{
     b.disabled=true;const old=b.textContent;b.textContent="実行中…";
     api("/api/run",{method:"POST",body:JSON.stringify({id:pid})}).then(r=>{
       b.disabled=false;b.textContent=old;
-      toast(r&&r.ok?("実行完了（生成 "+(r.registered||0)+" 件）"):("実行失敗："+((r&&r.error)||"不明なエラー")));
+      var _mt=(r&&r.mt_reinjected&&r.mt_reinjected.articles)?("／MT再反映 "+r.mt_reinjected.articles+" 記事・"+r.mt_reinjected.segments+" セグメント"):"";
+      toast(r&&r.ok?("実行完了（生成 "+(r.registered||0)+" 件"+_mt+"）"):("実行失敗："+((r&&r.error)||"不明なエラー")));
       refresh().then(function(){if(r&&r.ok&&r.produced)openProduced(r.project,r.produced);});
     }).catch(err=>{b.disabled=false;b.textContent=old;toast("通信エラー: "+err);});
     return;
@@ -1942,7 +2114,8 @@ function openBrowser(kind,startDir,onPick){
 function openCreate(){
   let runmtDefault=true;try{runmtDefault=(localStorage.getItem("kotonoha-proj-runmt")!=="0");}catch(e){}
   let unappDefault=true;try{unappDefault=(localStorage.getItem("kotonoha-proj-useunapp")!=="0");}catch(e){}
-  const st={name:"",sources:[],main_tm:"",product_tm:"",sub_tms:[],run_mt:runmtDefault,use_notapproved:unappDefault};
+  let aimtDefault=true;try{aimtDefault=(localStorage.getItem("kotonoha-proj-autoinjectmt")!=="0");}catch(e){}
+  const st={name:"",sources:[],main_tm:"",product_tm:"",sub_tms:[],run_mt:runmtDefault,use_notapproved:unappDefault,auto_inject_mt:aimtDefault};
   const m=el("div","modal");m.appendChild(el("h2",null,"新規プロジェクトの作成"));
   const bd=el("div","bd");
   bd.appendChild(el("div","hint","ソース・TM は Windows の「ファイルを開く」ダイアログで選択します（ダイアログが前面に出ます）。"));
@@ -1993,6 +2166,14 @@ function openCreate(){
   fun.appendChild(el("div","hint","OFF にすると承認済み(approved)の既訳だけで下訳します（notapproved を除外）。TM の信頼度を重視する場合に OFF。この選択は次回の作成時にも引き継がれます。※切替時は初回の解析で索引を作り直します。"));
   uncb.onchange=()=>{st.use_notapproved=uncb.checked;try{localStorage.setItem("kotonoha-proj-useunapp",uncb.checked?"1":"0");}catch(e){}};
   bd.appendChild(fun);
+  // MT再反映（実行時に保存済み mt-done があれば自動で記事へ再反映。ローカルのみ・課金なし）
+  const fai=el("div","fld");
+  const ailab=el("label","toggle2");const aicb=el("input");aicb.type="checkbox";aicb.checked=!!st.auto_inject_mt;
+  ailab.appendChild(aicb);ailab.appendChild(document.createTextNode(" MT再反映（既定ON）：実行時に保存済み MT 訳（mt-done）があれば自動で記事へ再反映"));
+  fai.appendChild(ailab);
+  fai.appendChild(el("div","hint","ON の間、『実行』のたびに既存の MT 訳が自動で記事に戻ります（再解析で MT が消えません）。これは手元の mt-done を適用するだけの<b>ローカル処理で、AI 呼び出しや従量課金はありません</b>（新規の翻訳生成は含みません）。この選択は次回の作成時にも引き継がれます。"));
+  aicb.onchange=()=>{st.auto_inject_mt=aicb.checked;try{localStorage.setItem("kotonoha-proj-autoinjectmt",aicb.checked?"1":"0");}catch(e){}};
+  bd.appendChild(fai);
   m.appendChild(bd);
   // フッター
   const ft=el("div","ft");const run=el("button","primary","作成して実行");const mk=el("button","primary","保存");const cancel=el("button","ghost","キャンセル");
@@ -2001,7 +2182,7 @@ function openCreate(){
   function create(then){if(!validate())return;run.disabled=true;mk.disabled=true;
     api("/api/create",{method:"POST",body:JSON.stringify(st)}).then(r=>{
       if(!r||!r.id){run.disabled=false;mk.disabled=false;toast("作成失敗："+((r&&r.error)||"不明"));return;}
-      if(then==="run"){toast("作成しました。実行中…");api("/api/run",{method:"POST",body:JSON.stringify({id:r.id})}).then(rr=>{closeOvl();toast(rr&&rr.ok?("実行完了（生成 "+(rr.registered||0)+" 件）"):("作成済／実行失敗："+((rr&&rr.error)||"不明")));refresh().then(function(){if(rr&&rr.ok&&rr.produced)openProduced(rr.project,rr.produced);});}).catch(err=>{closeOvl();toast("作成済／実行の通信エラー: "+err);refresh();});}
+      if(then==="run"){toast("作成しました。実行中…");api("/api/run",{method:"POST",body:JSON.stringify({id:r.id})}).then(rr=>{closeOvl();var _mt=(rr&&rr.mt_reinjected&&rr.mt_reinjected.articles)?("／MT再反映 "+rr.mt_reinjected.articles+" 記事・"+rr.mt_reinjected.segments+" セグメント"):"";toast(rr&&rr.ok?("実行完了（生成 "+(rr.registered||0)+" 件"+_mt+"）"):("作成済／実行失敗："+((rr&&rr.error)||"不明")));refresh().then(function(){if(rr&&rr.ok&&rr.produced)openProduced(rr.project,rr.produced);});}).catch(err=>{closeOvl();toast("作成済／実行の通信エラー: "+err);refresh();});}
       else{closeOvl();toast("プロジェクトを作成しました（定義として保存）");refresh();}
     }).catch(err=>{run.disabled=false;mk.disabled=false;toast("通信エラー: "+err);});}
   run.onclick=()=>create("run");mk.onclick=()=>create("mk");
@@ -2033,7 +2214,8 @@ function showLog(title,log,revealPath){const sh=modalShell(title);const pre=el("
 
 function openEdit(p){
   const st={status:((p.status&&p.status!=="未解析")?p.status:"作成済"),memo:p.memo||"",due:p.due||"",
-            main_tm:(p.main_tm||""),product_tm:(p.product_tm||""),sub_tms:((p.sub_tms||[]).slice())};
+            main_tm:(p.main_tm||""),product_tm:(p.product_tm||""),sub_tms:((p.sub_tms||[]).slice()),
+            auto_inject_mt:(p.auto_inject_mt!==false)};
   const sh=modalShell("編集: "+(p.title||p.id||""));
   const fs=el("div","fld");fs.appendChild(el("label",null,"状態"));const sel=el("select");
   // 「完了」は手動選択不可（TEP完了＝TMへの書き戻しで自動設定）。現在完了の行のみ表示し復帰は可。
@@ -2055,6 +2237,11 @@ function openEdit(p){
   function drawESub(){subList.innerHTML="";if(!st.sub_tms.length){subList.appendChild(el("div","hint","（未追加）"));}st.sub_tms.forEach((t,i)=>{const r=el("div","srcitem");r.appendChild(el("span","p",t));const x=el("button","mini danger","削除");x.onclick=()=>{st.sub_tms.splice(i,1);drawESub();};r.appendChild(x);subList.appendChild(r);});}
   addSub.onclick=()=>pick("tmx",true).then(r=>{if(r&&r.available===false){openBrowser("tmx","",pp=>{st.sub_tms.push(pp);drawESub();});return;}(r&&r.paths||[]).forEach(pp=>st.sub_tms.push(pp));drawESub();}).catch(err=>toast("選択エラー: "+err));
   addSubC.onclick=()=>cloudInline(subcbox,pp=>{if(st.sub_tms.indexOf(pp)<0)st.sub_tms.push(pp);drawESub();});drawESub();
+  // MT再反映（既定ON・ローカルのみ・課金なし）
+  const fai=el("div","fld");const ailab=el("label","toggle2");const aicb=el("input");aicb.type="checkbox";aicb.checked=!!st.auto_inject_mt;
+  ailab.appendChild(aicb);ailab.appendChild(document.createTextNode(" MT再反映（既定ON）：実行時に保存済み MT 訳があれば自動で記事へ再反映"));
+  fai.appendChild(ailab);fai.appendChild(el("div","hint","手元の mt-done を適用するだけのローカル処理（AI 呼び出し・従量課金なし）。OFF にすると実行時に再反映しません。"));
+  aicb.onchange=()=>{st.auto_inject_mt=aicb.checked;};sh.bd.appendChild(fai);
   const del=el("button","ghost","このプロジェクトを削除");del.style.color="#c0392b";let armed=false;
   del.onclick=()=>{if(!armed){armed=true;del.textContent="本当に削除？（もう一度クリックで確定）";return;}busy(del,true,"削除中…");api("/api/remove",{method:"POST",body:JSON.stringify({id:p.id,delete_file:false})}).then(r=>{closeOvl();toast(r&&r.ok?"削除しました":("削除失敗："+((r&&r.error)||"不明")));refresh();}).catch(err=>{busy(del,false);toast("通信エラー: "+err);});};
   const save=el("button","primary","保存");const cancel=el("button","ghost","キャンセル");cancel.onclick=closeOvl;
@@ -2062,7 +2249,8 @@ function openEdit(p){
       api("/api/set-status",{method:"POST",body:JSON.stringify({id:p.id,status:st.status})}),
       api("/api/set-memo",{method:"POST",body:JSON.stringify({id:p.id,memo:st.memo})}),
       api("/api/set-due",{method:"POST",body:JSON.stringify({id:p.id,due:st.due})}),
-      api("/api/set-tms",{method:"POST",body:JSON.stringify({id:p.id,main_tm:st.main_tm,product_tm:st.product_tm,sub_tms:st.sub_tms})})
+      api("/api/set-tms",{method:"POST",body:JSON.stringify({id:p.id,main_tm:st.main_tm,product_tm:st.product_tm,sub_tms:st.sub_tms})}),
+      api("/api/set-autoinject",{method:"POST",body:JSON.stringify({id:p.id,auto_inject_mt:st.auto_inject_mt})})
     ]).then(()=>{closeOvl();toast("更新しました");refresh();}).catch(err=>{busy(save,false);toast("通信エラー: "+err);});};
   sh.ft.appendChild(del);sh.ft.appendChild(cancel);sh.ft.appendChild(save);sh.m.appendChild(sh.ft);overlay(sh.m);
 }
@@ -2455,6 +2643,9 @@ function renderDetails(pid,panel,d){
   var s=d.summary||{},arts=s.artifacts||[],h='';
   h+='<h3>作業サマリー</h3><div class="sumline">';
   h+='状態: <b>'+esc(s.status||"-")+'</b> ／ ソース <b>'+(s.sources||0)+'</b> 件 ／ メインTM <b>'+esc(s.main_tm||"未設定")+'</b> ／ Product TM <b>'+(s.product_tm?"有":"無")+'</b> ／ サブTM <b>'+(s.sub_tms||0)+'</b> 件';
+  if(s.main_tm_path)h+='<br>メインTM: <span class="dpath">'+esc(s.main_tm_path)+'</span>';
+  if(s.product_tm_path)h+='<br>Product TM: <span class="dpath">'+esc(s.product_tm_path)+'</span>';
+  (s.sub_tms_paths||[]).forEach(function(t){h+='<br>サブTM: <span class="dpath">'+esc(t)+'</span>';});
   if(s.last_run)h+='<br>最終実行: <b>'+esc(s.last_run)+'</b>';
   if(arts.length){var seg=0,mt=0;arts.forEach(function(x){seg+=(x.segs||0);mt+=(x.mt||0);});
     h+='<br>生成記事: <b>'+arts.length+'</b> 件（計 '+seg+' セグメント ／ うち MT '+mt+'）';}
@@ -2477,32 +2668,49 @@ function renderDetails(pid,panel,d){
 // 『出力』: 保存先を選択（2_For review / 3_Final / 任意フォルダー）してから出力
 function openExportChoice(pid,btn){
   if(!KT.served)return;
-  var chosen={mode:"review",path:""};
-  var m=el("div","modal");m.appendChild(el("h2",null,"出力先を選択"));
+  var chosen={mode:"final",dest:"review",path:""};
+  var m=el("div","modal");m.appendChild(el("h2",null,"出力"));
   var bd=el("div","bd");
-  bd.appendChild(el("p",null,"翻訳版（記事の訳文を適用した成果物）の保存先を選びます。"));
-  var warn=el("p",null,"※ 2_For review に元ファイルと同名の成果物がある場合は上書きされます（元ファイルを残したいときは 3_Final か別フォルダーを選択）。");
-  warn.style.cssText="color:var(--muted);font-size:12px;margin:-4px 0 4px";bd.appendChild(warn);
+  // --- 出力の種類（3択）---
+  bd.appendChild(el("p",null,"出力の種類:"));
+  var mwrap=el("div","fld");
+  [["final","① ソースと同じ形式で最終翻訳版（TEP結果＝人手編集込み・TM非参照）"],
+   ["xliff","② XLIFF で出力（各ソースファイルごと）"],
+   ["test","③ TMとMTで仮翻訳版 → ソース形式のテスト版（自動下訳のみ・編集前のたたき台）"]
+  ].forEach(function(o){
+    var lab=el("label","toggle2");lab.style.display="block";lab.style.margin="7px 0";
+    var r=el("input");r.type="radio";r.name="exmode";r.value=o[0];if(o[0]==="final")r.checked=true;
+    lab.appendChild(r);lab.appendChild(document.createTextNode(" "+o[1]));mwrap.appendChild(lab);
+    r.onclick=function(){chosen.mode=o[0];};
+  });
+  bd.appendChild(mwrap);
+  // --- 保存先 ---
+  bd.appendChild(el("p",null,"保存先フォルダー:"));
+  var info=el("p",null,"※ ファイル名は自動生成（①=元名-ja／③=元名-test／②=元名.xliff）。同名が既にあれば -2,-3… を付けて既存を上書きしません。ソース自体も上書きしません。");
+  info.style.cssText="color:var(--muted);font-size:12px;margin:-4px 0 4px";bd.appendChild(info);
   var wrap=el("div","fld");
   [["review","2_For review（既定）"],["final","3_Final"],["other","その他のフォルダーを選択…"]].forEach(function(o){
     var lab=el("label","toggle2");lab.style.display="block";lab.style.margin="7px 0";
     var r=el("input");r.type="radio";r.name="exdest";r.value=o[0];if(o[0]==="review")r.checked=true;
     lab.appendChild(r);lab.appendChild(document.createTextNode(" "+o[1]));wrap.appendChild(lab);
-    r.onclick=function(){chosen.mode=o[0];if(o[0]==="other"){openBrowser("dir",chosen.path||"",function(dir){chosen.path=dir;pc.textContent="選択: "+dir;pc.hidden=false;});}};
+    r.onclick=function(){chosen.dest=o[0];if(o[0]==="other"){openBrowser("dir",chosen.path||"",function(dir){chosen.path=dir;pc.textContent="選択: "+dir;pc.hidden=false;});}};
   });
   bd.appendChild(wrap);
   var pc=el("div","dpath");pc.hidden=true;pc.style.margin="4px 0 0";bd.appendChild(pc);
   m.appendChild(bd);
   var ft=el("div","ft");var go=el("button","primary","出力");
   go.onclick=function(){
-    var body={id:pid};
-    if(chosen.mode==="final")body.out_path="3_Final";
-    else if(chosen.mode==="other"){if(!chosen.path){toast("フォルダーを選択してください");return;}body.out_path=chosen.path;}
+    var body={id:pid,mode:chosen.mode};
+    if(chosen.dest==="final")body.out_path="3_Final";
+    else if(chosen.dest==="other"){if(!chosen.path){toast("フォルダーを選択してください");return;}body.out_path=chosen.path;}
     else body.out_path="2_For review";
     closeOvl();
     toast("出力中…");
     api("/api/export",{method:"POST",body:JSON.stringify(body)}).then(function(r){
-      toast(r&&r.ok?("出力しました: "+(r.out_dir||"")+(r.applied!=null?("（適用 "+r.applied+"）"):"")):("出力失敗："+((r&&r.error)||"不明なエラー")));
+      if(r&&r.ok){
+        var nm=(r.names&&r.names.length)?("："+r.names.join(", ")):"";
+        toast("出力しました（"+(r.out_dir||"")+"）"+nm);
+      }else{toast("出力失敗："+((r&&r.error)||"不明なエラー"));}
     }).catch(function(err){toast("通信エラー: "+err);});
   };
   ft.appendChild(go);var c=el("button","ghost","キャンセル");c.onclick=closeOvl;ft.appendChild(c);
@@ -2886,11 +3094,16 @@ elif a.cmd == "run":
           % (res.get("registered", 0), res.get("combined", "")))
 
 elif a.cmd == "export":
-    res = export_project(projects, a.store, a.id, out_path=a.path, cache_dir=a.cache_dir,
-                         mark_missing=a.mark_missing, log=print)
+    _mode = (a.mode or "final").lower()
+    if _mode == "legacy-tm":
+        res = export_project(projects, a.store, a.id, out_path=a.path, cache_dir=a.cache_dir,
+                             mark_missing=a.mark_missing, log=print)
+    else:
+        res = export_tep_project(projects, a.store, a.id, mode=_mode, out_path=a.path, log=print)
     if not res.get("ok"):
         print("ERROR:", res.get("error")); sys.exit(res.get("rc") or 1)
-    print("DONE. 元形式の翻訳版を出力しました:", res.get("out_dir", ""))
+    print("DONE. 出力(%s):" % _mode, res.get("out_dir", ""),
+          "／", ", ".join(res.get("names", []) or []) if res.get("names") else "")
 
 elif a.cmd == "reinsert-json":
     out = a.out or (os.path.splitext(a.xliff)[0] + "_JA.json")
@@ -3449,7 +3662,8 @@ elif a.cmd == "serve":
                                           product_tm=payload.get("product_tm", ""),
                                           sub_tms=payload.get("sub_tms", []),
                                           run_mt=payload.get("run_mt", True),
-                                          use_notapproved=payload.get("use_notapproved", True))
+                                          use_notapproved=payload.get("use_notapproved", True),
+                                          auto_inject_mt=payload.get("auto_inject_mt", True))
                 save(STORE, projs)
                 log_history(STORE, "プロジェクト作成", "ソース %d 件" % len(payload.get("sources", []) or []), payload.get("name", ""))
                 self._send(200, {"id": pid}); return
@@ -3463,13 +3677,23 @@ elif a.cmd == "serve":
                 self._send(200, res); return
             if u.path == "/api/export":
                 projs = load(STORE)
-                _pn = (find_by_id(projs, payload.get("id", "")) or {}).get("name", "")
-                res = export_project(projs, STORE, payload.get("id", ""),
-                                     out_path=payload.get("out_path", ""), cache_dir=CACHE,
-                                     mark_missing=bool(payload.get("mark_missing")),
-                                     log=lambda *x: None, capture=True)
+                _pid = payload.get("id", "")
+                _pn = (find_by_id(projs, _pid) or {}).get("name", "")
+                _mode = (payload.get("mode", "") or "final").lower()
+                if _mode == "legacy-tm":
+                    res = export_project(projs, STORE, _pid,
+                                         out_path=payload.get("out_path", ""), cache_dir=CACHE,
+                                         mark_missing=bool(payload.get("mark_missing")),
+                                         log=lambda *x: None, capture=True)
+                else:
+                    res = export_tep_project(projs, STORE, _pid, mode=_mode,
+                                             out_path=payload.get("out_path", ""),
+                                             log=lambda *x: None)
                 if res.get("ok"):
-                    log_history(STORE, "出力", "%s（適用 %s）" % (res.get("out_dir", ""), res.get("applied", "-")), _pn)
+                    _lbl = {"final": "出力①最終版", "test": "出力③テスト版",
+                            "xliff": "出力②XLIFF", "legacy-tm": "出力(TM適用)"}.get(_mode, "出力")
+                    _cnt = len(res.get("outs", []) or ([res.get("out")] if res.get("out") else []))
+                    log_history(STORE, _lbl, "%s（%s 件）" % (res.get("out_dir", ""), _cnt), _pn)
                 self._send(200, res); return
             if u.path == "/api/set-status":
                 projs = load(STORE)
@@ -3602,6 +3826,16 @@ elif a.cmd == "serve":
                 log_history(STORE, "TM変更", os.path.basename(proj.get("main_tm", "") or ""), proj.get("name", ""))
                 self._send(200, {"ok": True, "main_tm": proj.get("main_tm", ""),
                                  "product_tm": proj.get("product_tm", ""), "sub_tms": proj.get("sub_tms", [])}); return
+            if u.path == "/api/set-autoinject":
+                projs = load(STORE)
+                proj = find_by_row_id(projs, payload.get("id", ""))
+                if not proj:
+                    self._send(200, {"ok": False, "error": "プロジェクトが見つかりません"}); return
+                proj["auto_inject_mt"] = bool(payload.get("auto_inject_mt", True))
+                proj["updated"] = now()
+                save(STORE, projs)
+                log_history(STORE, "MT再反映設定", ("ON" if proj["auto_inject_mt"] else "OFF"), proj.get("name", ""))
+                self._send(200, {"ok": True, "auto_inject_mt": proj["auto_inject_mt"]}); return
             if u.path == "/api/glossary":
                 self._send(200, glossary_run(source=payload.get("source", []),
                                              source_dir=payload.get("source_dir", ""),

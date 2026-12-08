@@ -383,7 +383,8 @@ gi = 0
 for si, sp in enumerate(srcs):
     print("\n[%d/%d] %s" % (si+1, len(srcs), os.path.basename(sp)), flush=True)
     uids = None
-    if os.path.splitext(sp)[1].lower() == ".json":
+    _ext = os.path.splitext(sp)[1].lower()
+    if _ext == ".json":
         if json_io is None:
             print("  ERROR: json_io 未読込のため .json を処理できません", flush=True); sys.exit(1)
         units = json_io.extract(sp)
@@ -394,8 +395,22 @@ for si, sp in enumerate(srcs):
                       or os.path.splitext(os.path.basename(sp))[0])
         except Exception:
             ftitle = os.path.splitext(os.path.basename(sp))[0]
-    else:
+    elif _ext in (".mdx", ".md"):
         src, ftitle = read_segments(sp)
+    else:
+        # .txt/.docx/.xlsx 等は doc_io 経由で抽出し、TEP記事＋uidmap を生成（json と同型）
+        _dio = None
+        try:
+            import doc_io as _dio
+        except Exception:
+            _dio = None
+        if _dio is not None and _dio.supported(_ext):
+            units = _dio.extract(sp)
+            src = [u["text"] for u in units]
+            uids = [u["uid"] for u in units]
+            ftitle = os.path.splitext(os.path.basename(sp))[0]
+        else:
+            src, ftitle = read_segments(sp)
     title = (args.title if (not batch and args.title) else "") or ftitle or os.path.splitext(os.path.basename(sp))[0]
     print("  source segs:", len(src), flush=True)
     rows, mt_todo = analyze(src)
@@ -419,9 +434,11 @@ for si, sp in enumerate(srcs):
     open(outp, "w", encoding="utf-8", newline="\n").write(render(rows, title, meta))
     print("  saved:", outp, flush=True)
 
-    # .json ソースは uid マップ（SEG index -> JSON内 uid）を出力 → 後で TEP 確定訳を JSON へ復元
+    # uid マップ（SEG index -> ソース内 uid）を出力 → 後で TEP 訳を元形式へ復元。
+    # 新スキーマ source/format（旧 json キーも後方互換で併記）。
     if uids is not None:
-        json.dump({"json": os.path.abspath(sp), "uids": uids},
+        json.dump({"source": os.path.abspath(sp), "format": _ext,
+                   "json": os.path.abspath(sp), "uids": uids},
                   open(outp + ".uidmap.json", "w", encoding="utf-8"),
                   ensure_ascii=False, indent=1)
         print("  uidmap:", outp + ".uidmap.json", flush=True)

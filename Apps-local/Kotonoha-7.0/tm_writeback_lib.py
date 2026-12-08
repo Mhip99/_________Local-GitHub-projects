@@ -162,18 +162,21 @@ def append_tus(path, entries, src_lang="en-US", tgt_lang="ja-JP", dry_run=False)
     if not os.path.exists(path):
         # 無ければ最小の TMX を新規作成してから追記
         write_tmx(path, {}, src_lang, tgt_lang)
-    # 末尾の閉じタグ位置を探す（ファイル末尾の数百バイトのみ読む）
+    # 末尾の閉じタグ位置を探す（ファイル末尾の数百バイトのみ読む）。
+    # ※ 位置計算は必ず「バイトのまま」行う。UTF-8 デコード→再エンコードで length を
+    #    求めると、4096 バイト境界が多バイト文字の途中で切れた場合に `</body>` の直前が
+    #    ずれ、`</body>` を壊して追記してしまう（例: `</tu></bo    <tu…>`）。
     with open(path, "r+b") as f:
         f.seek(0, os.SEEK_END)
         size = f.tell()
         tail_len = min(size, 4096)
         f.seek(size - tail_len)
-        tail = f.read().decode("utf-8", "replace")
-        idx = tail.rfind("</body>")
-        if idx < 0:
+        tail_bytes = f.read()                     # 生バイト（デコードしない）
+        bidx = tail_bytes.rfind(b"</body>")
+        if bidx < 0:
             raise ValueError("append_tus: </body> が見つかりません: %s" % os.path.basename(path))
-        # 挿入位置（ファイル全体のバイトオフセット）＝ </body> 直前
-        cut = size - tail_len + len(tail[:idx].encode("utf-8"))
+        # 挿入位置（ファイル全体のバイトオフセット）＝ </body> 直前（バイト基準で確定）
+        cut = (size - tail_len) + bidx
         block = ("\n".join(rows) + "\n  </body>\n</tmx>\n")
         f.seek(cut)
         f.write(block.encode("utf-8"))

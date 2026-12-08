@@ -156,7 +156,12 @@ def build_index(specs, use_notapproved=True, log=print):
     for path, is_product in specs:
         role = "Product" if is_product else "primary"
         log("indexing %s TMX (streaming): %s" % (role, os.path.basename(path)))
-        _index_tmx(idx, path, is_product, use_notapproved=use_notapproved, log=log)
+        try:
+            _index_tmx(idx, path, is_product, use_notapproved=use_notapproved, log=log)
+        except ET.ParseError as _pe:
+            # 不正XML（破損TM）で解析全体を止めない: ここまで索引できた分を使って続行。
+            log("  WARN: TMX が不正XMLのため途中で打ち切り: %s （%s）。ここまでの分を索引に使用して続行します。"
+                % (os.path.basename(path), _pe))
     # 複数版が蓄積した原文は、最新 date の訳を exact_target に採用（newest-wins）。
     # 単一版キー（大多数）は従来どおり（先勝ち/Product上書き）で無改修。
     multi = 0

@@ -8,7 +8,7 @@
    "sources": [
     {
      "kind": "file",
-     "path": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/_________Local-GitHub-projects/ED2710-20-MH-App-September 2026 Release Update Content-JA/2_For review/Creating DataFlows in Magic ETL.json"
+     "path": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/_________Local-GitHub-projects/ED2710-20-MH-App-September 2026 Release Update Content-JA/1_en/Creating DataFlows in Magic ETL.json"
     }
    ],
    "main_tm": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________GitHub-production/TM manaegment/TM/___Working/Kotonoha/Main/Main-TM.tmx",
@@ -25,11 +25,77 @@
     {
      "title": "Creating DataFlows in Magic ETL",
      "html": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\_kotonoha\\Creating DataFlows in Magic ETL.html",
-     "source": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\2_For review\\Creating DataFlows in Magic ETL.json",
+     "source": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\1_en\\Creating DataFlows in Magic ETL.json",
      "segs": 280,
      "mt": 58
     }
    ]
+  },
+  {
+   "id": "proj-20261204-163342",
+   "type": "project",
+   "name": "Manage Workflows-CB",
+   "status": "作業中",
+   "sources": [
+    {
+     "kind": "file",
+     "path": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________Projects/____Projects_FY27_Q1/ED2704-07-TO-App-March 2026 Feature Release Update Files-JA/1_Source/Manage Workflows.json"
+    }
+   ],
+   "main_tm": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________GitHub-production/TM manaegment/TM/___Working/Kotonoha/Main/Main-TM.tmx",
+   "product_tm": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________GitHub-production/TM manaegment/TM/___Working/XTM/20260902/Domo_Domo Product-en_US-ja_JP-2026-09-02.tmx",
+   "sub_tms": [
+    "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________GitHub-production/TM manaegment/TM/___Working/XTM/20260902/Domo_Domo University-en_US-ja_JP-2026-09-02.tmx"
+   ],
+   "run_mt": true,
+   "use_notapproved": true,
+   "created": "2026-12-04 16:33",
+   "updated": "2026-12-04 17:13",
+   "artifacts": [
+    {
+     "title": "Manage Workflows",
+     "html": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\________Projects\\____Projects_FY27_Q1\\ED2704-07-TO-App-March 2026 Feature Release Update Files-JA\\1_Source\\_kotonoha\\Manage Workflows.html",
+     "source": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\________Projects\\____Projects_FY27_Q1\\ED2704-07-TO-App-March 2026 Feature Release Update Files-JA\\1_Source\\Manage Workflows.json",
+     "segs": 282,
+     "mt": 48
+    }
+   ],
+   "out_dir": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\________Projects\\____Projects_FY27_Q1\\ED2704-07-TO-App-March 2026 Feature Release Update Files-JA\\1_Source\\_kotonoha",
+   "combined": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\________Projects\\____Projects_FY27_Q1\\ED2704-07-TO-App-March 2026 Feature Release Update Files-JA\\1_Source\\_kotonoha\\combined.mt-todo.json",
+   "last_run": "2026-12-04 17:13"
+  },
+  {
+   "id": "proj-20261204-181829",
+   "type": "project",
+   "name": "September 2026 Release Update Overview.docx",
+   "status": "作業中",
+   "sources": [
+    {
+     "kind": "file",
+     "path": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/_________Local-GitHub-projects/ED2710-20-MH-App-September 2026 Release Update Content-JA/1_en/September 2026 Release Update Overview.docx"
+    }
+   ],
+   "main_tm": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________GitHub-production/TM manaegment/TM/___Working/Kotonoha/Main/Main-TM.tmx",
+   "product_tm": "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________GitHub-production/TM manaegment/TM/___Working/XTM/20260902/Domo_Domo Product-en_US-ja_JP-2026-09-02.tmx",
+   "sub_tms": [
+    "C:/Users/Masaaki.Hori/OneDrive - Domo Inc/________GitHub-production/TM manaegment/TM/___Working/XTM/20260902/Domo_Domo University-en_US-ja_JP-2026-09-02.tmx"
+   ],
+   "run_mt": true,
+   "use_notapproved": true,
+   "created": "2026-12-04 18:18",
+   "updated": "2026-12-07 13:30",
+   "artifacts": [
+    {
+     "title": "September 2026 Release Update Overview",
+     "html": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\_kotonoha\\September 2026 Release Update Overview.html",
+     "source": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\1_en\\September 2026 Release Update Overview.docx",
+     "segs": 12,
+     "mt": 11
+    }
+   ],
+   "out_dir": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\_kotonoha",
+   "combined": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\_kotonoha\\combined.mt-todo.json",
+   "last_run": "2026-12-07 13:30"
   }
  ]
 }

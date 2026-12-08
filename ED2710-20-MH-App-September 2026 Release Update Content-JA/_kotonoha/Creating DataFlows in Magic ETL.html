@@ -947,7 +947,7 @@ function render(){
       ? `<td class="ja">${paletteHTML(s)}<div class="jaedit" contenteditable="${DISABLED?'false':'true'}" spellcheck="${SPELL?'true':'false'}" data-i="${idx}">${withChips(esc(jaCur),s.tags)}</div></td>`
       : `<td class="ja${edited?' isedited':''}${confirmed?' isconfirmed':''}">${jaView}</td>`;
     const sttag=s.st==="mt"?'<span class="sttag st-mt">MT</span>':'<span class="sttag st-tm">TM</span>';
-    const statustag=(s.status==="notapproved")?'<span class="sttag st-unapp" title="未承認（信頼度低・XTM由来）">未承認</span>':'';
+    const statustag=(s.status==="notapproved"&&!confirmed)?'<span class="sttag st-unapp" title="未承認（信頼度低・XTM由来）。確定すると承認(approved)扱いになりバッジは消えます">未承認</span>':'';
     const qatag=qaFlag(idx)?'<span class="sttag qa-warn" title="原文と訳で数値またはタグが一致しません（要確認）">⚠要確認</span>':'';
     const hasTgt=!!jaCur.trim();
     const confCell=`<td class="confcol"><input type="checkbox" class="confbox" data-i="${idx}" ${confirmed?'checked':''} ${hasTgt?'':'disabled'} title="${hasTgt?'TEP 確定（Live_TM へ書き戻し対象）':'訳文が空のため確定できません'}"></td>`;

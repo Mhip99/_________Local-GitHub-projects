@@ -237,10 +237,18 @@ mark.mark-cur{background:#ff9f45;color:#000;box-shadow:0 0 0 1px #d87400;border-
 tr.qaflash>td{animation:qaflash 1.4s ease;}
 @keyframes qaflash{0%{background:var(--accent);}100%{background:transparent;}}
 /* 複数インスタンス：無効化ウィンドウ */
-body.ktdisabled #view-work{pointer-events:none;opacity:.55;}
-#ktdisbar{position:fixed;left:0;right:0;top:0;z-index:9999;display:none;align-items:center;gap:12px;
-  background:#b3261e;color:#fff;padding:9px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.35);}
-#ktdisbar button{margin-left:auto;background:#fff;color:#b3261e;border:none;border-radius:6px;padding:5px 12px;font:inherit;font-weight:700;cursor:pointer;pointer-events:auto;}
+body.ktdisabled #view-work{pointer-events:none;}
+/* 複数ウィンドウ排他：無効化した窓は全面オーバーレイで塞ぎ、「閉じる」を促す（実質1窓運用） */
+#ktdisbar{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;background:rgba(20,22,28,.94);color:#fff;padding:32px;text-align:center;}
+#ktdisbar .ktdcard{max-width:560px;background:#23262f;border:1px solid rgba(255,255,255,.14);border-radius:14px;
+  padding:26px 28px;box-shadow:0 18px 60px rgba(0,0,0,.5);}
+#ktdisbar .ktdttl{font-size:17px;font-weight:800;margin-bottom:10px;color:#ffd7d2;}
+#ktdisbar .ktdmsg{font-size:14px;line-height:1.7;color:#e7e9ee;}
+#ktdisbar .ktdhint{font-size:12px;color:#aeb3bf;margin-top:10px;}
+#ktdisbar .ktdbtns{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap;}
+#ktdisbar button{background:#fff;color:#b3261e;border:none;border-radius:8px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;pointer-events:auto;}
+#ktdisbar button.ktdsecondary{background:transparent;color:#cfd3dc;border:1px solid rgba(255,255,255,.3);}
 /* layout: full-width segment table on top; below it history pane (left) + term pane (right) side by side */
 /* view tabs (翻訳 / サマリー) */
 .vtabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--hairline);}
@@ -537,6 +545,7 @@ body.spellon .spellbtn{display:inline-flex;}
         <label class="qachk"><input type="checkbox" id="qa_unconf" checked> 未確定・未訳の検出 <span class="qadesc">（確定していない行／訳文が空の行）</span></label>
         <label class="qachk"><input type="checkbox" id="qa_numtag" checked> 数値・タグの不一致 <span class="qadesc">（原文と訳で数値や {n} が食い違う行）</span></label>
         <label class="qachk"><input type="checkbox" id="qa_tags" checked> 未定義タグの参照 <span class="qadesc">（訳文が、そのセグメントに無い {n} タグを参照＝既訳由来の迷子タグ）</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_month" checked> 月名の不一致（英⇄日） <span class="qadesc">（原文の英語月名と訳文の「○月」が食い違う行＝Fuzzy下訳の月の使い回し等）</span></label>
         <label class="qachk"><input type="checkbox" id="qa_lt"> 英語スペル・文法（LanguageTool） <span class="qadesc">（全訳文をローカル点検・要 LT 起動・外部送信なし）</span></label>
         <label class="qachk"><input type="checkbox" id="qa_claude"> 日本語/訳文/用語（Claude 点検） <span class="qadesc">（書き出し→Claude点検→結果を反映の2段階）</span></label>
       </div>
@@ -962,7 +971,7 @@ function render(){
       ? `<td class="ja">${paletteHTML(s)}<div class="jaedit" contenteditable="${DISABLED?'false':'true'}" spellcheck="${SPELL?'true':'false'}" data-i="${idx}">${withChips(esc(jaCur),s.tags)}</div></td>`
       : `<td class="ja${edited?' isedited':''}${confirmed?' isconfirmed':''}">${jaView}</td>`;
     const sttag=s.st==="mt"?'<span class="sttag st-mt">MT</span>':'<span class="sttag st-tm">TM</span>';
-    const statustag=(s.status==="notapproved")?'<span class="sttag st-unapp" title="未承認（信頼度低・XTM由来）">未承認</span>':'';
+    const statustag=(s.status==="notapproved"&&!confirmed)?'<span class="sttag st-unapp" title="未承認（信頼度低・XTM由来）。確定すると承認(approved)扱いになりバッジは消えます">未承認</span>':'';
     const qatag=qaFlag(idx)?'<span class="sttag qa-warn" title="原文と訳で数値またはタグが一致しません（要確認）">⚠要確認</span>':'';
     const hasTgt=!!jaCur.trim();
     const confCell=`<td class="confcol"><input type="checkbox" class="confbox" data-i="${idx}" ${confirmed?'checked':''} ${hasTgt?'':'disabled'} title="${hasTgt?'TEP 確定（Live_TM へ書き戻し対象）':'訳文が空のため確定できません'}"></td>`;
@@ -1237,6 +1246,28 @@ function paintChecks(){
     }
     addSection("未定義タグの参照（訳文）", rows);
   }
+  // 英語の月名（原文）と訳文の「○月」が食い違う行（Fuzzy下訳で前の月を使い回した等）
+  var _ENMON={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,
+              jan:1,feb:2,mar:3,apr:4,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+  var _ENMNAME=["","January","February","March","April","May","June","July","August","September","October","November","December"];
+  var _JAMNAME=["","1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+  function _enMonths(t){var s={},re=/[A-Za-z]{3,9}/g,m;while(m=re.exec(t||"")){var w=m[0].toLowerCase();if(_ENMON.hasOwnProperty(w))s[_ENMON[w]]=1;}return s;}
+  function _jaMonths(t){var s={},re=/(\d{1,2})\s*月/g,m;while(m=re.exec(t||"")){var n=parseInt(m[1],10);if(n>=1&&n<=12)s[n]=1;}return s;}
+  function runMonthCheck(){
+    var rows=[];
+    for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue;
+      var em=_enMonths(plain(SEG[i].en)); var ek=Object.keys(em); if(!ek.length)continue;   // 原文に月名が無ければ対象外
+      var jm=_jaMonths(jaValue(i)||"");
+      var miss=ek.filter(function(n){return !jm[n];});                 // 原文の月が訳に無い
+      var extra=Object.keys(jm).filter(function(n){return !em[n];});   // 訳の月が原文に無い
+      if(miss.length||extra.length){
+        var en=ek.map(function(n){return _ENMNAME[n];}).join(",");
+        var ja=Object.keys(jm).map(function(n){return _JAMNAME[n];}).join(",")||"（月表記なし）";
+        rows.push({i:i,text:"原文: "+en+"  ／  訳: "+ja+"  ／  "+snippet(jaValue(i))});
+      }
+    }
+    addSection("月名の不一致（英⇄日）", rows);
+  }
   function runLT(done){
     var ids=[]; for(var i=0;i<SEG.length;i++){ if(SEG[i]&&flat(i))ids.push(i); }
     var rows=[], k=0;
@@ -1279,6 +1310,7 @@ function paintChecks(){
     if(document.getElementById("qa_unconf").checked)runUnconfUntrans();
     if(document.getElementById("qa_numtag").checked)runNumTag();
     if(document.getElementById("qa_tags")&&document.getElementById("qa_tags").checked)runOrphanTags();
+    if(document.getElementById("qa_month")&&document.getElementById("qa_month").checked)runMonthCheck();
     var after=function(){ if(document.getElementById("qa_claude").checked)exportClaude(); };
     if(document.getElementById("qa_lt").checked)runLT(after); else after();
   }
@@ -1743,11 +1775,24 @@ function setDisabled(f){
   var bar=document.getElementById("ktdisbar");
   if(f&&!bar){
     bar=document.createElement("div"); bar.id="ktdisbar";
-    var sp=document.createElement("span");
-    sp.textContent="⚠ この記事は別の新しいウィンドウで開かれています。上書き消失を防ぐため、この画面の編集・保存を停止しました。";
-    var btn=document.createElement("button"); btn.type="button"; btn.textContent="この画面で編集する";
-    btn.addEventListener("click",function(){ if(window.__ktClaim)window.__ktClaim(); });
-    bar.appendChild(sp); bar.appendChild(btn); document.body.appendChild(bar);
+    var card=document.createElement("div"); card.className="ktdcard";
+    var ttl=document.createElement("div"); ttl.className="ktdttl";
+    ttl.textContent="この記事は新しいウィンドウで開かれました";
+    var msg=document.createElement("div"); msg.className="ktdmsg";
+    msg.textContent="編集はいちばん新しいウィンドウで行ってください。上書きによる消失を防ぐため、この画面の編集・保存は停止しています。このタブは閉じてください（常に1つの窓だけで編集するのが安全です）。";
+    var hint=document.createElement("div"); hint.className="ktdhint";
+    hint.textContent="※「閉じる」で閉じられない場合は、ブラウザのタブを手動で閉じてください（ブラウザの仕様で自動で閉じられないことがあります）。";
+    var btns=document.createElement("div"); btns.className="ktdbtns";
+    var cbtn=document.createElement("button"); cbtn.type="button"; cbtn.textContent="このタブを閉じる";
+    cbtn.addEventListener("click",function(){
+      try{window.close();}catch(e){}
+      setTimeout(function(){ if(!window.closed){ hint.textContent="このタブは自動で閉じられませんでした。ブラウザのタブを手動で閉じてください。"; hint.style.color="#ffd7d2"; } },300);
+    });
+    var ebtn=document.createElement("button"); ebtn.type="button"; ebtn.className="ktdsecondary"; ebtn.textContent="この画面で編集する（他を無効化）";
+    ebtn.addEventListener("click",function(){ if(window.__ktClaim)window.__ktClaim(); });
+    btns.appendChild(cbtn); btns.appendChild(ebtn);
+    card.appendChild(ttl); card.appendChild(msg); card.appendChild(hint); card.appendChild(btns);
+    bar.appendChild(card); document.body.appendChild(bar);
   }
   if(bar)bar.style.display=f?"flex":"none";
   try{render();}catch(e){}

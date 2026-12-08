@@ -1,0 +1,669 @@
+{
+ "source": "C:\\Users\\Masaaki.Hori\\OneDrive - Domo Inc\\_________Local-GitHub-projects\\ED2710-20-MH-App-September 2026 Release Update Content-JA\\1_en\\September 2026 Release Update Overview.docx",
+ "title": "September 2026 Release Update Overview",
+ "count": 11,
+ "segments": [
+  {
+   "i": 1,
+   "en": "Our team has introduced new features and enhancements available as part of the September 25, 2026 release.",
+   "pct": 43.8,
+   "glossary": [
+    {
+     "en": "TEAM",
+     "ja": "チーム"
+    },
+    {
+     "en": "New features and enhancements",
+     "ja": "新機能と機能拡張"
+    },
+    {
+     "en": "Available",
+     "ja": "利用できます"
+    },
+    {
+     "en": "September",
+     "ja": "9月"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "2025年9月24日に利用可能になったDomoの新機能についてのお知らせです。",
+     "en": "our team has been hard at work creating new features available on september 24, 2025.",
+     "pct": 43.8
+    },
+    {
+     "ja": "これらの機能は、2023年3月リリースの一部です。",
+     "en": "these features are part of the march 2023 release.",
+     "pct": 38.5
+    },
+    {
+     "ja": "新機能と機能拡張",
+     "en": "new features and enhancements",
+     "pct": 38.1
+    },
+    {
+     "ja": "以下の機能拡張は2022年10月リリースの一部です。",
+     "en": "the following enhancements are part of the october 2022 release.",
+     "pct": 37.0
+    },
+    {
+     "ja": "以下の機能は2022年10月リリースの一部です。",
+     "en": "the following features are part of the october 2022 release.",
+     "pct": 37.0
+    }
+   ]
+  },
+  {
+   "i": 2,
+   "en": "This release includes improved data modeling and visualization integration, unifying the semantic modeling experience across Analyzer, App Studio, card and page filters, and Dashboards.",
+   "pct": 29.3,
+   "glossary": [
+    {
+     "en": "Release",
+     "ja": "リリース"
+    },
+    {
+     "en": "includes",
+     "ja": "含まれるもの："
+    },
+    {
+     "en": "data modeling",
+     "ja": "データモデリング"
+    },
+    {
+     "en": "Visualization",
+     "ja": "可視化"
+    },
+    {
+     "en": "Semantic Modeling",
+     "ja": "セマンティックモデリング"
+    },
+    {
+     "en": "App",
+     "ja": "App"
+    },
+    {
+     "en": "CARD",
+     "ja": "カード"
+    },
+    {
+     "en": "Page",
+     "ja": "ページ"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "{1}本リリースでは、Appコンポーネント、クラウド統合、DomoStats、Googleアドイン、ワークフローに関する新機能と強化された機能を提供します。",
+     "en": "this release includes new features and enhancements in app components, cloud integration, domostats, google add-ins, and workflows.",
+     "pct": 29.3
+    },
+    {
+     "ja": "Appのコンポーネント、App Studio、カード、クラウド統合全体の差分アップデートと解決済みの問題をドキュメント化したマイナーリリースノート。",
+     "en": "minor release notes documenting incremental updates and resolved issues across app components, app studio, cards, and cloud integrations.",
+     "pct": 28.6
+    },
+    {
+     "ja": "{1} <g id=\"i12\">{2}</g>今回のリリースでは、App Studio、ワークフロー、Domo AI、Magic ETL、Cloud Amplifierなどの機能がアップデートされました。 ",
+     "en": "with this release you'll see updates to app studio, workflows, domo.ai, magic etl, cloud amplifier, and other feature enhancements.",
+     "pct": 23.3
+    },
+    {
+     "ja": "{1}本リリースで提供される新機能と機能拡張は、次のとおりです。管理とガバナンス、APIクライアント作成、クラウド統合、ダッシュボードレイアウト、フィルターおよび変数、新しいナビゲーション、Magic ETLの新しいタイル、ワークフロー。",
+     "en": "this release includes new features and enhancements for admin and governance, api client create, cloud integration, dashboard layout, filter and variables, new navigation, new tiles in magic etl, and workflows.",
+     "pct": 22.2
+    },
+    {
+     "ja": "{1}このリリースでは、アクティビティログ、AIチャット、App Studio、Cloud Amplifier、コネクター、DomoStatsのグループレポート、グループ、Magic ETL、PDP、およびワークフローの更新が導入されます。",
+     "en": "this release introduces updates to activity logs, ai chat, app studio, cloud amplifier, connectors, domostats group reports, groups, magic etl, pdp, and workflows.",
+     "pct": 21.3
+    }
+   ]
+  },
+  {
+   "i": 3,
+   "en": "Support is added for Magic ETL DataSets, DataSet Views, and Snowflake DataSets to reduce redundant data and enhance model efficiency.",
+   "pct": 32.0,
+   "glossary": [
+    {
+     "en": "Support",
+     "ja": "サポート"
+    },
+    {
+     "en": "Is added",
+     "ja": "追加された"
+    },
+    {
+     "en": "Magic ETL",
+     "ja": "Magic ETL"
+    },
+    {
+     "en": "DataSet",
+     "ja": "DataSet"
+    },
+    {
+     "en": "snowflake",
+     "ja": "雪の結晶"
+    },
+    {
+     "en": "DataSets",
+     "ja": "DataSet"
+    },
+    {
+     "en": "data",
+     "ja": "データ"
+    },
+    {
+     "en": "Enhance",
+     "ja": "拡張"
+    },
+    {
+     "en": "Model",
+     "ja": "モデル"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "この機能はMagic ETL内にあり、DataSet全体ではなく、必要に応じてデータの特定のサブセクションのみを更新できるため、時間を節約でき、効率が向上します。",
+     "en": "this feature is inside of magic etl and allows you to update only certain subsections of your data when needed, instead of the whole dataset, saving time and increasing efficiency.",
+     "pct": 32.0
+    },
+    {
+     "ja": "DataSet、DataSetビュー、データモデル",
+     "en": "datasets, dataset views, & data models",
+     "pct": 30.8
+    },
+    {
+     "ja": "DomoのMagic ETLはドラッグ＆ドロップ操作に対応しており、プログラミングの経験がなくても、簡単にデータを結合し、強化できます。",
+     "en": "domo’s drag-and-drop magic etl makes it easy to combine and enhance your data, with no coding experience required.",
+     "pct": 26.3
+    },
+    {
+     "ja": "インシデントのトレンドを監視し、インシデント数を減らす方法を特定します。",
+     "en": "monitor trends for incidents and find ways to reduce incident counts.",
+     "pct": 25.8
+    },
+    {
+     "ja": "DataSet に関しては、こちらを参照してください：Domo にDataSetを追加するには",
+     "en": "for more information about datasets, see adding datasets to domo .",
+     "pct": 25.8
+    }
+   ]
+  },
+  {
+   "i": 4,
+   "en": "Databricks writeback is now supported for Azure-hosted Domo instances.",
+   "pct": 37.5,
+   "glossary": [
+    {
+     "en": "Databricks",
+     "ja": "Databricks"
+    },
+    {
+     "en": "Writeback",
+     "ja": "ライトバック"
+    },
+    {
+     "en": "Now",
+     "ja": "今すぐ"
+    },
+    {
+     "en": "Supported",
+     "ja": "サポートされている OS"
+    },
+    {
+     "en": "DOMO",
+     "ja": "Domo"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "AGGREGATEはストアドファンクションではサポートされていません",
+     "en": "aggregate is not supported for stored functions",
+     "pct": 37.5
+    },
+    {
+     "ja": "Cost Reportでサポートされているのは1日のみです。",
+     "en": "only 1 day is supported for cost report.",
+     "pct": 35.3
+    },
+    {
+     "ja": "FULLTEXT索引はパーティショニングされた表でサポートされていません",
+     "en": "fulltext index is not supported for partitioned tables.",
+     "pct": 35.3
+    },
+    {
+     "ja": "このDataSetでは、サブセット処理はサポートされていません。",
+     "en": "subset processing is not supported for this dataset.",
+     "pct": 35.3
+    },
+    {
+     "ja": "演算{operation}はフィールド{field}ではサポートされていません。",
+     "en": "operation {operation} is not supported for field {field}.",
+     "pct": 35.3
+    }
+   ]
+  },
+  {
+   "i": 5,
+   "en": "Additional features include enhanced management and safety for custom app packages, usage visibility, and guarded deletion.",
+   "pct": 26.7,
+   "glossary": [
+    {
+     "en": "Additional features",
+     "ja": "追加機能"
+    },
+    {
+     "en": "Include",
+     "ja": "含める"
+    },
+    {
+     "en": "management",
+     "ja": "管理"
+    },
+    {
+     "en": "safety",
+     "ja": "安全性"
+    },
+    {
+     "en": "Custom app",
+     "ja": "カスタム App"
+    },
+    {
+     "en": "Usage",
+     "ja": "利用状況"
+    },
+    {
+     "en": "guarded",
+     "ja": "保護される"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "<g id=\"i50\">強化された推論とコーディング —</g> 高度な推論タスクや高度なコーディングの用途に最適化されています",
+     "en": "enhanced reasoning and coding — optimized for high-reasoning tasks and advanced coding use cases",
+     "pct": 26.7
+    },
+    {
+     "ja": "使用記録、SMS、コールそして通知の日付範囲をユーザーが指定できるよう、Connector の機能を拡張しました。",
+     "en": "enhanced connector to allow user to specify a data range for usage record, sms, call, and notifications.",
+     "pct": 24.2
+    },
+    {
+     "ja": "Domoで利用可能なワークフローツール、パッケージ、機能を検索します。",
+     "en": "search for workflow tools, packages, and functions available in domo.",
+     "pct": 23.1
+    },
+    {
+     "ja": "Outlookアドインでは、AndroidとiOSの両方のサポートが強化されました。",
+     "en": "the outlook add-in has enhanced support for both android and ios.",
+     "pct": 22.2
+    },
+    {
+     "ja": "拡張された検索機能で、27を超える業種や14の役割、8つの部署、そして38のアクティビティのためのAppを検索し、またはフィルターをかけることができます。",
+     "en": "with enhanced discovery capabilities you can search and filter apps for over 27 industries, 14 roles, 8 departments, and 38 activities.",
+     "pct": 21.6
+    }
+   ]
+  },
+  {
+   "i": 6,
+   "en": "The Domo Sandbox MCP Toolkit provides orchestration and management tools for Sandbox repositories.",
+   "pct": 38.1,
+   "glossary": [
+    {
+     "en": "Domo Sandbox",
+     "ja": "Domo Sandbox"
+    },
+    {
+     "en": "MCP",
+     "ja": "MCP"
+    },
+    {
+     "en": "Toolkit",
+     "ja": "ツールキット"
+    },
+    {
+     "en": "Orchestration",
+     "ja": "オーケストレーション"
+    },
+    {
+     "en": "management",
+     "ja": "管理"
+    },
+    {
+     "en": "Tools",
+     "ja": "ツール"
+    },
+    {
+     "en": "Sandbox",
+     "ja": "サンドボックス"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "すべてのSandboxリポジトリの権限レベルを返します。",
+     "en": "returns the permission level for all sandbox repositories.",
+     "pct": 38.1
+    },
+    {
+     "ja": "ツールキットには、属性を管理するための手動オプションと自動オプションの両方が用意されています。",
+     "en": "the toolkit offers both manual and automated options for attribute management.",
+     "pct": 33.3
+    },
+    {
+     "ja": "詳細については、「{393}<g id=\"i140\"><g id=\"i139\">{394}</g></g>{395}Domo Sandbox{396}」を参照してください。",
+     "en": "see domo sandbox for information.",
+     "pct": 33.3
+    },
+    {
+     "ja": "Domoは、業務データに詳細な分析を行うための多くのツールを提供します。",
+     "en": "domo provides many tools for performing in-depth analysis on your business data.",
+     "pct": 32.0
+    },
+    {
+     "ja": "Domoのプラットフォームとツールのあらゆる側面を網羅した情報記事を確認できます",
+     "en": "informative articles that cover every aspect of the domo platform and tools",
+     "pct": 32.0
+    }
+   ]
+  },
+  {
+   "i": 7,
+   "en": "Cloud Integrations now support registering custom fiscal and standard calendar tables to enable accurate reporting for non-standard fiscal years.",
+   "pct": 27.6,
+   "glossary": [
+    {
+     "en": "Cloud integrations",
+     "ja": "クラウドの統合"
+    },
+    {
+     "en": "Now",
+     "ja": "今すぐ"
+    },
+    {
+     "en": "Support",
+     "ja": "サポート"
+    },
+    {
+     "en": "Custom",
+     "ja": "カスタム"
+    },
+    {
+     "en": "Standard Calendar",
+     "ja": "標準カレンダー"
+    },
+    {
+     "en": "Tables",
+     "ja": "表"
+    },
+    {
+     "en": "Enable",
+     "ja": "有効にする"
+    },
+    {
+     "en": "Accurate",
+     "ja": "正確"
+    },
+    {
+     "en": "Reporting",
+     "ja": "レポート作成"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "ソーステーブルデータのカスタム年次カレンダー（インスタンスごとに1つ）",
+     "en": "custom fiscal calendar for source table data (one per instance)",
+     "pct": 27.6
+    },
+    {
+     "ja": "ビジネスの会計カレンダーでKPIカードを可視化するには、会計カレンダー設定を使用します。",
+     "en": "use the fiscal calendar setting to visualize kpi cards with your business's fiscal calendar.",
+     "pct": 24.2
+    },
+    {
+     "ja": "{33}ページタグ：{34}{35}{36}{37}{38}年次カレンダー{39}{40}年次カレンダーを追加する方法{41}{42}年次カレンダーを使用する{43}",
+     "en": "page tags: fiscal calendar how to add a fiscal calendar using a fiscal calendar",
+     "pct": 24.2
+    },
+    {
+     "ja": "「<g id=\"i60\">会計カレンダーを使用する</g><g id=\"i61\">/s/article/360042924254</g>」 — 時間ベースのチャートを非カレンダーの会計年度に合わせます。",
+     "en": "using a fiscal calendar /s/article/360042924254 — align time-based charts to a non-calendar fiscal year.",
+     "pct": 24.2
+    },
+    {
+     "ja": "カスタム会計カレンダーリクエストを処理する",
+     "en": "handle a custom fiscal calendar request",
+     "pct": 24.0
+    }
+   ]
+  },
+  {
+   "i": 8,
+   "en": "This release also introduces Beta capabilities including the Activity Log Webhook, which streams selected Activity Log events to external systems in real time.",
+   "pct": 27.6,
+   "glossary": [
+    {
+     "en": "Release",
+     "ja": "リリース"
+    },
+    {
+     "en": "Beta",
+     "ja": "ベータ"
+    },
+    {
+     "en": "Capabilities",
+     "ja": "機能"
+    },
+    {
+     "en": "Including",
+     "ja": "次が含まれます："
+    },
+    {
+     "en": "Activity log",
+     "ja": "アクティビティログ"
+    },
+    {
+     "en": "Selected",
+     "ja": "選択したアイテム:"
+    },
+    {
+     "en": "Events",
+     "ja": "イベント"
+    },
+    {
+     "en": "External",
+     "ja": "外部"
+    },
+    {
+     "en": "real",
+     "ja": "現実"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "リアルタイムでシステムを監視。",
+     "en": "monitor your systems in real time.",
+     "pct": 27.6
+    },
+    {
+     "ja": "リアルタイムでデータとシステムを監視。",
+     "en": "monitor your data and systems in real time.",
+     "pct": 25.8
+    },
+    {
+     "ja": "デフォルト設定の場合、このAppは、自動的にリアルタイムでアップデートされます。",
+     "en": "by default, this app will automatically update in real time.",
+     "pct": 24.2
+    },
+    {
+     "ja": "このコースでは、Domoプログラムの権限（MajorDomoからデータスペシャリストまで）を紹介し、組織でこれらの権限を作成する際の進め方を説明します。",
+     "en": "this course introduces the domo program roles—from majordomos to data specialists—and discusses an organization’s progression in developing those roles.",
+     "pct": 23.8
+    },
+    {
+     "ja": "文字を入力するごとに、文字に一致する結果をメニューがリアルタイムで動的に返します。",
+     "en": "the menu returns results dynamically as you type, matching characters in real time.",
+     "pct": 22.2
+    }
+   ]
+  },
+  {
+   "i": 9,
+   "en": "The Alerts and Workspaces MCP Toolkit enables Domo AI agents to manage Alerts and Workspaces conversationally, with full create, read, update, and delete functions, while respecting user permissions.",
+   "pct": 23.5,
+   "glossary": [
+    {
+     "en": "Alerts",
+     "ja": "アラート"
+    },
+    {
+     "en": "Workspaces",
+     "ja": "ワークスペース"
+    },
+    {
+     "en": "MCP",
+     "ja": "MCP"
+    },
+    {
+     "en": "Toolkit",
+     "ja": "ツールキット"
+    },
+    {
+     "en": "DOMO AI",
+     "ja": "<g id=\"i6\">DOMO AI</g>"
+    },
+    {
+     "en": "Agents",
+     "ja": "エージェント"
+    },
+    {
+     "en": "Manage alerts",
+     "ja": "アラートを管理する"
+    },
+    {
+     "en": "Full",
+     "ja": "フル"
+    },
+    {
+     "en": "delete",
+     "ja": "削除する"
+    },
+    {
+     "en": "user",
+     "ja": "ユーザー"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "Domo AIライブラリを使用すると、AIソリューションのキュレーション、AI Agent Builderを使用したカスタムエージェントの構築、エージェントの機能を管理するツールキットの作成を行うことができます。",
+     "en": "use the domo ai library to curate ai solutions, build custom agents with ai agent builder, and assemble toolkits that govern agent capabilities.",
+     "pct": 23.5
+    },
+    {
+     "ja": "Domoプラットフォームでは、AIエージェントはワークフローやコードエンジンなどのツールをビジネス目標の達成に役立てられます。  ",
+     "en": "within the domo platform, ai agents can use tools like workflows and code engine to help you achieve your business goals.",
+     "pct": 20.4
+    },
+    {
+     "ja": "金融サービスでは、AIエージェントがリアルタイムでトランザクションパターンを分析して不正行為を検出し、規制基準への準拠を保証できます。",
+     "en": "in financial services, ai agents can analyze transaction patterns in real time to detect fraudulent activities and ensure compliance with regulatory standards.",
+     "pct": 20.0
+    },
+    {
+     "ja": "業界を問わず、AIエージェントは効率と顧客満足度を向上させます。",
+     "en": "no matter the industry, ai agents mean more efficiency and higher customer satisfaction.",
+     "pct": 19.5
+    },
+    {
+     "ja": "AIエージェントとアシスタントを呼び出す（クレジットを消費する可能性のあるツール呼び出しと推論を実行する）",
+     "en": "invoke ai agents and assistants — running tool calls and inference that may consume credits",
+     "pct": 18.6
+    }
+   ]
+  },
+  {
+   "i": 10,
+   "en": "App Broadcasting allows custom apps on the same Domo page to communicate with each other, enhancing workflow coordination.",
+   "pct": 57.1,
+   "glossary": [
+    {
+     "en": "App Broadcasting",
+     "ja": "Appブロードキャスト"
+    },
+    {
+     "en": "custom Apps",
+     "ja": "カスタム App"
+    },
+    {
+     "en": "on the",
+     "ja": "毎月"
+    },
+    {
+     "en": "Domo Page",
+     "ja": "Domo ページ"
+    },
+    {
+     "en": "communicate",
+     "ja": "通信"
+    },
+    {
+     "en": "Workflow",
+     "ja": "ワークフロー"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "Appブロードキャストを使用すると、同じDomoページ上のカスタムApp同士が、ページフィルターや変数に依存することなく、ネイティブかつリアルタイムで相互通信できるようになります。主な機能は次のとおりです。",
+     "en": "app broadcasting allows custom apps on the same domo page to communicate with each other in real time natively, without relying on page filters or variables. features within app broadcasting include:",
+     "pct": 57.1
+    },
+    {
+     "ja": "{245} {246} <g id=\"i668\">Domoプラットフォーム上でカスタムAppを作成するにはどうすればよいか</g>",
+     "en": "how do i get started created custom apps on the domo platform?",
+     "pct": 33.3
+    },
+    {
+     "ja": "Domoプラットフォーム上に構築されたデータAppを発見する",
+     "en": "discover data apps built on the domo platform",
+     "pct": 30.8
+    },
+    {
+     "ja": "<g id=\"i19\">Appブロードキャスト</g>により、同じページ内のカスタムApp同士でリアルタイムな相互通信が可能に",
+     "en": "allow custom apps to communicate with one another on the same page with app broadcasting",
+     "pct": 30.3
+    },
+    {
+     "ja": "データベースとの通信に使用されるポート番号。",
+     "en": "the port number used to communicate with the database.",
+     "pct": 29.6
+    }
+   ]
+  },
+  {
+   "i": 11,
+   "en": "For more, see our {1}New Features{2}, {3}Release Notes - September 2026{4}, and {5}Domo Drop Videos{6}.",
+   "pct": 15.4,
+   "glossary": [
+    {
+     "en": "Notes",
+     "ja": "<g id=\"i187\">備考</g>"
+    },
+    {
+     "en": "September",
+     "ja": "9月"
+    },
+    {
+     "en": "drop",
+     "ja": "ドロップ"
+    }
+   ],
+   "tm_candidates": [
+    {
+     "ja": "{139}［新規列のデータのタイプを選択］{140}ドロップダウンで［テキスト］を選択します。{1}{2}",
+     "en": "select the {1}new column's type of data{2} dropdown and choose text.",
+     "pct": 15.4
+    }
+   ]
+  }
+ ]
+}
