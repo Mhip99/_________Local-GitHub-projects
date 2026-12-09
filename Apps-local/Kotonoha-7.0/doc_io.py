@@ -71,6 +71,29 @@ import re as _re
 
 _DOCX_SENT_DELIM = ".!?。！？;；"
 
+# 出力（ターゲット日本語版）docx のフォント：英数=Open Sans／日本語(東アジア)=游ゴシック。
+# ※出力 run にのみ適用（ソース英語版は読むだけで不変）。他の run書式（サイズ/色/太字等）は保持。
+_DOCX_LATIN_FONT = "Open Sans"
+_DOCX_EA_FONT = "Yu Gothic"   # 游ゴシック
+
+def _docx_force_fonts(relm, latin=None, ea=None):
+    """<w:r> 要素の rPr に rFonts を設定/上書き（ascii/hAnsi=英数, eastAsia=日本語）。
+    サイズ/色/太字などの他書式は触らない。"""
+    try:
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+        latin = latin or _DOCX_LATIN_FONT; ea = ea or _DOCX_EA_FONT
+        rpr = relm.find(qn("w:rPr"))
+        if rpr is None:
+            rpr = OxmlElement("w:rPr"); relm.insert(0, rpr)
+        rf = rpr.find(qn("w:rFonts"))
+        if rf is None:
+            rf = OxmlElement("w:rFonts"); rpr.insert(0, rf)
+        rf.set(qn("w:ascii"), latin); rf.set(qn("w:hAnsi"), latin)
+        rf.set(qn("w:eastAsia"), ea)
+    except Exception:
+        pass
+
 def _docx_iter(doc):
     """(uid, paragraph) を安定順に列挙（本文→表セル）。extract/apply で同一順＝uid 一致。"""
     for i, p in enumerate(doc.paragraphs):
@@ -81,10 +104,21 @@ def _docx_iter(doc):
                 for pi, p in enumerate(cell.paragraphs):
                     yield ("t%d_%d_%d_%d" % (ti, ri, ci, pi), p)
 
+def _rpr_of(relm):
+    """<w:r> 要素から <w:rPr>（run書式）のディープコピーを返す（無ければ None）。"""
+    import copy
+    from docx.oxml.ns import qn
+    try:
+        rp = relm.find(qn("w:rPr"))
+        return copy.deepcopy(rp) if rp is not None else None
+    except Exception:
+        return None
+
 def _docx_para_tokens(p):
-    """paragraph -> (text_with_{n}, display_tags, open_info)。
+    """paragraph -> (text_with_{n}, display_tags, open_info, base_rpr)。
     display_tags: n(str)->チップ表示ラベル（<a>/</a>/<b> 等）。
-    open_info: n(int)->{"kind":"a","href":..} または {"kind":"fmt","fmt":(b,i,u)}（open のみ）。
+    open_info: n(int)->{"kind":"a","href":..,"rpr":<rPr>} または {"kind":"fmt","fmt":(b,i,u),"rpr":<rPr>}（open のみ）。
+    base_rpr: 段落先頭 run の <w:rPr>（プレーン文字の既定書式＝フォント/サイズ/色の保持用）。
     close の {n} は open_info に無い番号。iter_inner_content で run+hyperlink を順に処理。"""
     try:
         from docx.text.run import Run
@@ -95,7 +129,7 @@ def _docx_para_tokens(p):
     except Exception:
         Hyperlink = None
 
-    # items: ("plain", text) | ("fmt",(b,i,u),text) | ("link", href, text)
+    # items: ("plain", text, rpr) | ("fmt",(b,i,u),text,rpr) | ("link", href, text, rpr)
     items = []
     if hasattr(p, "iter_inner_content"):
         for c in p.iter_inner_content():
@@ -104,32 +138,37 @@ def _docx_para_tokens(p):
                 if t == "":
                     continue
                 href = c.address or ""
+                rpr = _rpr_of(c.runs[0]._element) if getattr(c, "runs", None) else None
                 if href:
-                    items.append(("link", href, t))
+                    items.append(("link", href, t, rpr))
                 else:
-                    items.append(("plain", t))         # アンカーのみ等はテキストのみ
+                    items.append(("plain", t, rpr))     # アンカーのみ等はテキストのみ
             else:  # Run
                 t = getattr(c, "text", "") or ""
                 if t == "":
                     continue
                 f = (bool(getattr(c, "bold", False)), bool(getattr(c, "italic", False)),
                      bool(getattr(c, "underline", False)))
-                items.append(("fmt", f, t) if f != (False, False, False) else ("plain", t))
+                rpr = _rpr_of(c._element)
+                items.append(("fmt", f, t, rpr) if f != (False, False, False) else ("plain", t, rpr))
     else:  # 後方互換（iter_inner_content なし）: run のみ
         for r in p.runs:
             t = r.text or ""
             if t == "":
                 continue
             f = (bool(r.bold), bool(r.italic), bool(r.underline))
-            items.append(("fmt", f, t) if f != (False, False, False) else ("plain", t))
+            rpr = _rpr_of(r._element)
+            items.append(("fmt", f, t, rpr) if f != (False, False, False) else ("plain", t, rpr))
 
-    # 連続する plain / 同一 fmt をまとめる（link は都度分ける）
+    base_rpr = items[0][-1] if items else None   # 段落先頭 run の rPr（プレーン文字の既定書式）
+
+    # 連続する plain / 同一 fmt をまとめる（link は都度分ける）。rpr は先頭のものを保持。
     merged = []
     for it in items:
         if it[0] == "plain" and merged and merged[-1][0] == "plain":
-            merged[-1] = ("plain", merged[-1][1] + it[1])
+            merged[-1] = ("plain", merged[-1][1] + it[1], merged[-1][2])
         elif it[0] == "fmt" and merged and merged[-1][0] == "fmt" and merged[-1][1] == it[1]:
-            merged[-1] = ("fmt", it[1], merged[-1][2] + it[2])
+            merged[-1] = ("fmt", it[1], merged[-1][2] + it[2], merged[-1][3])
         else:
             merged.append(it)
 
@@ -140,16 +179,16 @@ def _docx_para_tokens(p):
         if it[0] == "plain":
             parts.append(it[1])
         elif it[0] == "fmt":
-            f, t = it[1], it[2]
-            n += 1; parts.append("{%d}" % n); tags[str(n)] = "<%s>" % _fname(f); open_info[n] = {"kind": "fmt", "fmt": f}
+            f, t, rpr = it[1], it[2], it[3]
+            n += 1; parts.append("{%d}" % n); tags[str(n)] = "<%s>" % _fname(f); open_info[n] = {"kind": "fmt", "fmt": f, "rpr": rpr}
             parts.append(t)
             n += 1; parts.append("{%d}" % n); tags[str(n)] = "</%s>" % _fname(f)
         else:  # link
-            href, t = it[1], it[2]
-            n += 1; parts.append("{%d}" % n); tags[str(n)] = "<a>"; open_info[n] = {"kind": "a", "href": href}
+            href, t, rpr = it[1], it[2], it[3]
+            n += 1; parts.append("{%d}" % n); tags[str(n)] = "<a>"; open_info[n] = {"kind": "a", "href": href, "rpr": rpr}
             parts.append(t)
             n += 1; parts.append("{%d}" % n); tags[str(n)] = "</a>"
-    return ("".join(parts), tags, open_info)
+    return ("".join(parts), tags, open_info, base_rpr)
 
 def _docx_split_sentences(text, open_info):
     """text を文単位に分割。文末 .!?。！？ とセミコロン ;； で区切る。ただし {n} の
@@ -183,7 +222,7 @@ def _docx_extract(path):
     doc = docx.Document(path)
     out = []
     for base, p in _docx_iter(doc):
-        text, tags, open_info = _docx_para_tokens(p)
+        text, tags, open_info, _base = _docx_para_tokens(p)
         if not text.strip():
             continue
         sents = _docx_split_sentences(text, open_info)
@@ -195,35 +234,35 @@ def _docx_extract(path):
             out.append({"uid": "%s#%d" % (base, slot), "text": st, "tags": tg})
     return out
 
-def _docx_add_hyperlink(p, text, href, fmt):
-    """段落 p の末尾に外部ハイパーリンク run を追加（oxml 直接）。失敗時は通常 run にフォールバック。"""
+def _docx_add_hyperlink(p, text, href, rpr):
+    """段落 p の末尾に外部ハイパーリンク run を追加（oxml 直接）。rpr=元リンク run の <w:rPr>
+    （色・下線・フォント等を保持）。失敗時は通常 run にフォールバック。"""
     try:
+        import copy
         from docx.oxml import OxmlElement
         from docx.oxml.ns import qn
         from docx.opc.constants import RELATIONSHIP_TYPE as RT
         r_id = p.part.relate_to(href, RT.HYPERLINK, is_external=True)
         hyper = OxmlElement("w:hyperlink"); hyper.set(qn("r:id"), r_id)
-        run = OxmlElement("w:r"); rPr = OxmlElement("w:rPr")
-        # ハイパーリンクらしい見た目（下線＋リンク色）＋書式
-        u = OxmlElement("w:u"); u.set(qn("w:val"), "single"); rPr.append(u)
-        col = OxmlElement("w:color"); col.set(qn("w:val"), "0563C1"); rPr.append(col)
-        if fmt[0]:
-            b = OxmlElement("w:b"); rPr.append(b)
-        if fmt[1]:
-            it = OxmlElement("w:i"); rPr.append(it)
-        run.append(rPr)
+        run = OxmlElement("w:r")
+        if rpr is not None:
+            run.append(copy.deepcopy(rpr))                 # 元リンクの書式をそのまま保持
+        else:
+            rPr = OxmlElement("w:rPr")                      # フォールバック（標準リンク風）
+            u = OxmlElement("w:u"); u.set(qn("w:val"), "single"); rPr.append(u)
+            col = OxmlElement("w:color"); col.set(qn("w:val"), "0563C1"); rPr.append(col)
+            run.append(rPr)
+        _docx_force_fonts(run)                             # 出力フォント（英数Open Sans/日本語游ゴシック）
         t = OxmlElement("w:t"); t.set(qn("xml:space"), "preserve"); t.text = text
         run.append(t); hyper.append(run); p._p.append(hyper)
         return True
     except Exception:
-        nr = p.add_run(text)
-        if fmt[0]: nr.bold = True
-        if fmt[1]: nr.italic = True
-        if fmt[2]: nr.underline = True
-        return False
+        p.add_run(text); return False
 
-def _docx_rebuild(p, merged_text, open_info):
-    """結合済み訳文（{n} 付き）を、ソース p の open_info で run/ハイパーリンクに復元。"""
+def _docx_rebuild(p, merged_text, open_info, base_rpr):
+    """結合済み訳文（{n} 付き）を、ソース p の open_info＋rPr（書式）で run/ハイパーリンクに復元。
+    プレーン文字は base_rpr（段落先頭 run の書式＝フォント/サイズ/色）を複製して保持。"""
+    import copy
     active = []; chunks = []; pos = 0
     txt = merged_text or ""
     for m in _re.finditer(r"\{(\d+)\}", txt):
@@ -241,29 +280,39 @@ def _docx_rebuild(p, merged_text, open_info):
         chunks.append((list(active), tail))
     if not chunks:
         chunks = [([], "")]
-    # 既存の run / hyperlink 子要素を除去（pPr は残す）
+    # 既存の run / hyperlink 子要素を除去（pPr＝段落書式/行間は残す）
     for ch in list(p._p):
         tag = ch.tag
         if tag.endswith("}r") or tag.endswith("}hyperlink"):
             p._p.remove(ch)
     for infos, t in chunks:
         link = next((x for x in infos if x.get("kind") == "a"), None)
-        b = any(x.get("kind") == "fmt" and x["fmt"][0] for x in infos)
-        it = any(x.get("kind") == "fmt" and x["fmt"][1] for x in infos)
-        u = any(x.get("kind") == "fmt" and x["fmt"][2] for x in infos)
+        # 内側スパンの rPr（無ければ base_rpr＝プレーン既定書式）を使う
+        spanrpr = None
+        for x in infos:
+            if x.get("rpr") is not None:
+                spanrpr = x["rpr"]
+        rpr = spanrpr if spanrpr is not None else base_rpr
         if link and link.get("href"):
-            _docx_add_hyperlink(p, t, link["href"], (b, it, u))
+            _docx_add_hyperlink(p, t, link["href"], (link.get("rpr") if link.get("rpr") is not None else rpr))
         else:
             nr = p.add_run(t)
-            if b: nr.bold = True
-            if it: nr.italic = True
-            if u: nr.underline = True
+            if rpr is not None:
+                nr._element.insert(0, copy.deepcopy(rpr))   # 元書式（サイズ/色/太字等）を複製
+            else:                                           # フォールバック: b/i/u フラグのみ
+                b = any(x.get("kind") == "fmt" and x["fmt"][0] for x in infos)
+                i2 = any(x.get("kind") == "fmt" and x["fmt"][1] for x in infos)
+                u = any(x.get("kind") == "fmt" and x["fmt"][2] for x in infos)
+                if b: nr.bold = True
+                if i2: nr.italic = True
+                if u: nr.underline = True
+            _docx_force_fonts(nr._element)                  # 出力フォント（英数Open Sans/日本語游ゴシック）
 
 def _docx_apply(path, out_path, trans):
     import docx
     doc = docx.Document(path)
     for base, p in _docx_iter(doc):
-        text, tags, open_info = _docx_para_tokens(p)
+        text, tags, open_info, base_rpr = _docx_para_tokens(p)
         if not text.strip():
             continue
         sents = [s.strip() for s in _docx_split_sentences(text, open_info)]
@@ -278,7 +327,7 @@ def _docx_apply(path, out_path, trans):
                 parts.append(sents[slot])      # 未訳は原文（{n}込み）を維持
         if not any_tr:
             continue                            # 段落に訳が1つも無ければ原文のまま
-        _docx_rebuild(p, "".join(parts), open_info)
+        _docx_rebuild(p, "".join(parts), open_info, base_rpr)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     doc.save(out_path)
 

@@ -2111,6 +2111,64 @@ function openBrowser(kind,startDir,onPick){
   }
   overlay(m);load(startDir||"");
 }
+// ===== 共有: TM 選択（全プロジェクト和集合の既知TMからドロップダウン/チェックボックスで選ぶ） =====
+function knownTMs(){return api("/api/tm-list?count=0").then(function(d){return (d&&d.rows)||[];}).catch(function(){return [];});}
+function _tmBase(p){return (p||"").split(/[\\/]/).pop();}
+function _tmLabel(r){return (r.name||_tmBase(r.path))+((r&&r.exists===false)?"（見つかりません）":"");}
+// 単一TM（メイン/Product）：ドロップダウン＋ピッカー＋フルパス表示。optional=true で先頭に「（なし）」。
+function tmPickField(label,hint,optional,get,set,opts){
+  opts=opts||{}; opts.known=opts.known||[];
+  var f=el("div","fld"); f.appendChild(el("label",null,label)); if(hint)f.appendChild(el("div","hint",hint));
+  var sel=el("select"); sel.style.cssText="width:100%;padding:5px;margin:2px 0;";
+  var pathv=el("div","pathval");
+  function drawPath(){var v=get()||""; pathv.textContent=v||"（未選択）"; pathv.classList.toggle("empty",!v);}
+  function rebuild(){
+    sel.innerHTML=""; var cur=get()||"";
+    if(optional){var o0=el("option",null,"（なし）"); o0.value=""; sel.appendChild(o0);}
+    var have=false;
+    opts.known.forEach(function(r){var o=el("option",null,_tmLabel(r)); o.value=r.path; o.title=r.path; if(r.path===cur)have=true; sel.appendChild(o);});
+    if(cur&&!have){var o2=el("option",null,_tmBase(cur)+"（現在値）"); o2.value=cur; o2.title=cur; sel.appendChild(o2);}
+    sel.value=cur; drawPath();
+  }
+  sel.onchange=function(){set(sel.value); drawPath();};
+  var row=el("div","row"); var choose=el("button","mini","ファイルで選択"); var cloud=el("button","mini","クラウドから");
+  var mk=opts.create?el("button","mini","＋ 新規作成"):null; var clr=el("button","mini danger","クリア");
+  row.appendChild(choose); row.appendChild(cloud); if(mk)row.appendChild(mk); row.appendChild(clr);
+  var cbox=el("div"); cbox.style.marginTop="4px";
+  function added(p){if(!p)return; if(!opts.known.some(function(r){return r.path===p;}))opts.known.push({path:p,name:_tmBase(p),exists:true}); set(p); rebuild();}
+  choose.onclick=function(){pick("tmx",false).then(function(r){if(r&&r.available===false){openBrowser("tmx","",function(pp){added(pp);});return;}if((r&&r.paths||[]).length)added(r.paths[0]);}).catch(function(e){toast("選択エラー: "+e);});};
+  cloud.onclick=function(){cloudInline(cbox,function(pp){added(pp);});};
+  if(mk)mk.onclick=function(){mk.disabled=true;api("/api/new-tmx",{method:"POST",body:JSON.stringify({})}).then(function(r){mk.disabled=false;if(!r||r.available===false){toast("新規作成はサーバーモードでのみ利用できます");return;}if(r.ok&&r.path){added(r.path);toast("空のメイン TM を作成しました");}else if(!r.path){}else{toast("作成失敗："+(r.error||"不明"));}}).catch(function(e){mk.disabled=false;toast("通信エラー: "+e);});};
+  clr.onclick=function(){set(""); rebuild();};
+  f.appendChild(sel); f.appendChild(pathv); f.appendChild(row); f.appendChild(cbox);
+  f.__ktRefresh=rebuild; rebuild(); return f;
+}
+// サブTM（複数）：既知TMのチェックボックス一覧（＋現値）＋ピッカー追加。各行にフルパス表示。
+function tmSubField(label,hint,arr,opts){
+  opts=opts||{}; opts.known=opts.known||[];
+  var f=el("div","fld"); f.appendChild(el("label",null,label)); if(hint)f.appendChild(el("div","hint",hint));
+  var listw=el("div"); f.appendChild(listw);
+  var addSub=el("button","mini","＋ ファイルで追加"); var addSubC=el("button","mini","＋ クラウドから追加");
+  f.appendChild(addSub); f.appendChild(addSubC); var cbox=el("div"); cbox.style.marginTop="4px"; f.appendChild(cbox);
+  function draw(){
+    listw.innerHTML="";
+    var paths=opts.known.map(function(r){return r.path;}); arr.forEach(function(p){if(paths.indexOf(p)<0)paths.push(p);});
+    if(!paths.length){listw.appendChild(el("div","hint","（既知の TM がありません。下のボタンで追加）")); return;}
+    paths.forEach(function(p){
+      var r=opts.known.filter(function(x){return x.path===p;})[0];
+      var lab=el("label"); lab.style.cssText="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px;";
+      var cb=el("input"); cb.type="checkbox"; cb.checked=(arr.indexOf(p)>=0);
+      cb.onchange=function(){var i=arr.indexOf(p); if(cb.checked){if(i<0)arr.push(p);}else if(i>=0)arr.splice(i,1);};
+      var nm=el("span",null,(r?(r.name||_tmBase(p)):_tmBase(p))+((r&&r.exists===false)?"（見つかりません）":"")); nm.style.fontWeight="600"; nm.title=p;
+      var pp=el("span",null,p); pp.style.cssText="color:#8a8f98;font-size:11px;word-break:break-all;";
+      lab.appendChild(cb); lab.appendChild(nm); lab.appendChild(pp); listw.appendChild(lab);
+    });
+  }
+  function added(p){if(!p)return; if(!opts.known.some(function(r){return r.path===p;}))opts.known.push({path:p,name:_tmBase(p),exists:true}); if(arr.indexOf(p)<0)arr.push(p); draw();}
+  addSub.onclick=function(){pick("tmx",true).then(function(r){if(r&&r.available===false){openBrowser("tmx","",function(pp){added(pp);});return;}(r&&r.paths||[]).forEach(function(pp){added(pp);});}).catch(function(e){toast("選択エラー: "+e);});};
+  addSubC.onclick=function(){cloudInline(cbox,function(pp){added(pp);});};
+  f.__ktRefresh=draw; draw(); return f;
+}
 function openCreate(){
   let runmtDefault=true;try{runmtDefault=(localStorage.getItem("kotonoha-proj-runmt")!=="0");}catch(e){}
   let unappDefault=true;try{unappDefault=(localStorage.getItem("kotonoha-proj-useunapp")!=="0");}catch(e){}
@@ -2143,13 +2201,13 @@ function openCreate(){
     cloud.onclick=()=>cloudInline(cbox,p=>{set(p);draw();});
     mk.onclick=()=>{mk.disabled=true;api("/api/new-tmx",{method:"POST",body:JSON.stringify({})}).then(r=>{mk.disabled=false;if(!r||r.available===false){toast("新規作成はサーバーモードでのみ利用できます");return;}if(r.ok&&r.path){set(r.path);draw();toast("空のメイン TM を作成しました");}else if(!r.path){/*キャンセル*/}else{toast("作成失敗："+(r.error||"不明"));}}).catch(err=>{mk.disabled=false;toast("通信エラー: "+err);});};
     clr.onclick=()=>{set("");draw();};draw();return f;}
-  bd.appendChild(newTmxField("メイン TM（.tmx・1つ・必須／マッチ用）","既存の .tmx を選択、または「＋ 新規作成」で空の TM を作成できます。",()=>st.main_tm,x=>{st.main_tm=x;}));
-  bd.appendChild(pathField("Product TM（.tmx・任意／用語集ヒント）","UI 用語の一致＋AI 翻訳の用語集ヒントに使います。",()=>st.product_tm,x=>{st.product_tm=x;}));
-  // サブ TM（複数）
-  const fsub=el("div","fld");fsub.appendChild(el("label",null,"サブ TM（.tmx・任意・複数可／マッチ用）"));const subList=el("div");fsub.appendChild(subList);const addSub=el("button","mini","＋ サブ TM 追加");const addSubC=el("button","mini","＋ クラウドから追加");fsub.appendChild(addSub);fsub.appendChild(addSubC);const subcbox=el("div");subcbox.style.marginTop="4px";fsub.appendChild(subcbox);bd.appendChild(fsub);
-  function drawSub(){subList.innerHTML="";if(!st.sub_tms.length){subList.appendChild(el("div","hint","（未追加）"));}st.sub_tms.forEach((t,i)=>{const r=el("div","srcitem");r.appendChild(el("span","p",t));const x=el("button","mini danger","削除");x.onclick=()=>{st.sub_tms.splice(i,1);drawSub();};r.appendChild(x);subList.appendChild(r);});}
-  addSub.onclick=()=>pick("tmx",true).then(r=>{if(r&&r.available===false){openBrowser("tmx","",p=>{st.sub_tms.push(p);drawSub();});return;}(r&&r.paths||[]).forEach(p=>st.sub_tms.push(p));drawSub();}).catch(err=>toast("選択エラー: "+err));
-  addSubC.onclick=()=>cloudInline(subcbox,p=>{if(st.sub_tms.indexOf(p)<0)st.sub_tms.push(p);drawSub();});drawSub();
+  // TM: 全プロジェクト共有の既知TMから選択（ドロップダウン/チェックボックス）＋ピッカーで新規追加。フルパス表示。
+  var KNOWN=[];
+  var mainF=tmPickField("メイン TM（.tmx・1つ・必須／マッチ用）","既知の TM から選択、または下のボタンで既存を選択/新規作成。",false,()=>st.main_tm,x=>{st.main_tm=x;},{known:KNOWN,create:true});
+  var prodF=tmPickField("Product TM（.tmx・任意／用語集ヒント）","UI 用語の一致＋AI 翻訳の用語集ヒント。既知の TM から選択可。",true,()=>st.product_tm,x=>{st.product_tm=x;},{known:KNOWN,create:false});
+  var subF=tmSubField("サブ TM（.tmx・任意・複数可／マッチ用）","既知の TM をチェックで選択。下のボタンで新規追加。",st.sub_tms,{known:KNOWN});
+  bd.appendChild(mainF); bd.appendChild(prodF); bd.appendChild(subF);
+  knownTMs().then(function(rows){rows.forEach(function(r){if(!KNOWN.some(function(x){return x.path===r.path;}))KNOWN.push(r);}); [mainF,prodF,subF].forEach(function(ff){if(ff.__ktRefresh)ff.__ktRefresh();});});
   // MTを実行（既訳のない≤74%セグメントのMTを翻訳欄に反映する／OFFなら翻訳欄は英語のまま・MTは履歴ペインに表示）
   const fmt=el("div","fld");
   const mtlab=el("label","toggle2");const mtcb=el("input");mtcb.type="checkbox";mtcb.checked=!!st.run_mt;
@@ -2231,12 +2289,13 @@ function openEdit(p){
     choose.onclick=()=>pick("tmx",false).then(r=>{if(r&&r.available===false){openBrowser("tmx","",pp=>{set(pp);draw();});return;}if((r&&r.paths||[]).length){set(r.paths[0]);draw();}}).catch(err=>toast("選択エラー: "+err));
     cloud.onclick=()=>cloudInline(cbox,pp=>{set(pp);draw();});
     clr.onclick=()=>{set("");draw();};draw();return f;}
-  sh.bd.appendChild(etmField("メイン TM（.tmx／マッチ用）","",()=>st.main_tm,x=>{st.main_tm=x;}));
-  sh.bd.appendChild(etmField("Product TM（.tmx・任意）","",()=>st.product_tm,x=>{st.product_tm=x;}));
-  const fsub=el("div","fld");fsub.appendChild(el("label",null,"サブ TM（.tmx・任意・複数可）"));const subList=el("div");fsub.appendChild(subList);const addSub=el("button","mini","＋ 選択して追加");const addSubC=el("button","mini","＋ クラウドから追加");fsub.appendChild(addSub);fsub.appendChild(addSubC);const subcbox=el("div");subcbox.style.marginTop="4px";fsub.appendChild(subcbox);sh.bd.appendChild(fsub);
-  function drawESub(){subList.innerHTML="";if(!st.sub_tms.length){subList.appendChild(el("div","hint","（未追加）"));}st.sub_tms.forEach((t,i)=>{const r=el("div","srcitem");r.appendChild(el("span","p",t));const x=el("button","mini danger","削除");x.onclick=()=>{st.sub_tms.splice(i,1);drawESub();};r.appendChild(x);subList.appendChild(r);});}
-  addSub.onclick=()=>pick("tmx",true).then(r=>{if(r&&r.available===false){openBrowser("tmx","",pp=>{st.sub_tms.push(pp);drawESub();});return;}(r&&r.paths||[]).forEach(pp=>st.sub_tms.push(pp));drawESub();}).catch(err=>toast("選択エラー: "+err));
-  addSubC.onclick=()=>cloudInline(subcbox,pp=>{if(st.sub_tms.indexOf(pp)<0)st.sub_tms.push(pp);drawESub();});drawESub();
+  // TM: 全プロジェクト共有の既知TMから選択（ドロップダウン/チェックボックス）＋ピッカー。現値を初期選択。フルパス表示。
+  var KNOWN=[];
+  var mainF=tmPickField("メイン TM（.tmx／マッチ用）","既知の TM から選択、または下のボタンで既存を選択。",false,()=>st.main_tm,x=>{st.main_tm=x;},{known:KNOWN,create:false});
+  var prodF=tmPickField("Product TM（.tmx・任意）","既知の TM から選択可。",true,()=>st.product_tm,x=>{st.product_tm=x;},{known:KNOWN,create:false});
+  var subF=tmSubField("サブ TM（.tmx・任意・複数可）","既知の TM をチェックで選択。下のボタンで追加。",st.sub_tms,{known:KNOWN});
+  sh.bd.appendChild(mainF); sh.bd.appendChild(prodF); sh.bd.appendChild(subF);
+  knownTMs().then(function(rows){rows.forEach(function(r){if(!KNOWN.some(function(x){return x.path===r.path;}))KNOWN.push(r);}); [mainF,prodF,subF].forEach(function(ff){if(ff.__ktRefresh)ff.__ktRefresh();});});
   // MT再反映（既定ON・ローカルのみ・課金なし）
   const fai=el("div","fld");const ailab=el("label","toggle2");const aicb=el("input");aicb.type="checkbox";aicb.checked=!!st.auto_inject_mt;
   ailab.appendChild(aicb);ailab.appendChild(document.createTextNode(" MT再反映（既定ON）：実行時に保存済み MT 訳があれば自動で記事へ再反映"));
@@ -3438,7 +3497,8 @@ elif a.cmd == "serve":
                     terms = load_terms(TERMSTORE)
                     self._send(200, {"rows": (terms_for_segment(terms, seg) if seg else terms)}); return
                 if u.path == "/api/tm-list":
-                    self._send(200, {"rows": tm_list_rows(load(STORE))}); return
+                    _wc = (urllib.parse.parse_qs(u.query).get("count", ["1"])[0] != "0")  # count=0 で件数計算を省略（ダイアログ用・即応答）
+                    self._send(200, {"rows": tm_list_rows(load(STORE), with_count=_wc)}); return
                 if u.path == "/api/tm-entries":
                     import tm_io
                     q = urllib.parse.parse_qs(u.query)
