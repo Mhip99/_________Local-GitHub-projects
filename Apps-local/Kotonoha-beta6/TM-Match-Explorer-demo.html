@@ -225,6 +225,10 @@ mark.hl-fuzzy{background:#fff0b3;color:#6b4e00;border-radius:2px;padding:0 1px;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.hl-mismatch{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 1px #9a3b32;}
   :root:not([data-theme="light"]) .tag.hl-mismatch-chip{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 2px #9a3b32;}
   :root:not([data-theme="light"]) mark.hl-fuzzy{background:#4d3d08;color:#ffe9a6;}}
+/* Concordance 検索ヒット語の強調（検索の mark(黄)・QA(赤/黄) と別色＝緑系） */
+mark.conc-hit{background:#cdeccd;color:#14421a;border-radius:2px;padding:0 1px;}
+:root[data-theme="dark"] mark.conc-hit{background:#244a28;color:#cdeccd;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.conc-hit{background:#244a28;color:#cdeccd;}}
 /* 最終確認（QA）ポップアップ */
 .qapanel{position:fixed;top:64px;right:24px;z-index:61;width:460px;max-width:calc(100vw - 24px);max-height:82vh;display:flex;flex-direction:column;
   background:var(--surface);border:1px solid var(--hairline-strong);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.3);}
@@ -1860,11 +1864,11 @@ function setDisabled(f){
     bar=document.createElement("div"); bar.id="ktdisbar";
     var card=document.createElement("div"); card.className="ktdcard";
     var ttl=document.createElement("div"); ttl.className="ktdttl";
-    ttl.textContent="この記事は新しいウィンドウで開かれました";
+    ttl.textContent="別のウィンドウが編集中です（この画面はロック中）";
     var msg=document.createElement("div"); msg.className="ktdmsg";
-    msg.textContent="編集はいちばん新しいウィンドウで行ってください。上書きによる消失を防ぐため、この画面の編集・保存は停止しています。このタブは閉じてください（常に1つの窓だけで編集するのが安全です）。";
+    msg.textContent="編集対象は常に「現在のウィンドウ」です。この画面を前面にする（クリック／タブを切り替える）と、こちらが自動的に編集対象になり、他のウィンドウがロックされます。同時編集による上書き消失を防ぐため、編集中は常に 1 つのウィンドウだけが有効です。※検索・参照だけなら参照ポップアウト（別窓）はロックされません。";
     var hint=document.createElement("div"); hint.className="ktdhint";
-    hint.textContent="※「閉じる」で閉じられない場合は、ブラウザのタブを手動で閉じてください（ブラウザの仕様で自動で閉じられないことがあります）。";
+    hint.textContent="※この画面で編集を続けるなら「この画面で編集する」。使わないタブは「このタブを閉じる」（ブラウザの仕様で自動で閉じられない場合は手動で閉じてください）。";
     var btns=document.createElement("div"); btns.className="ktdbtns";
     var cbtn=document.createElement("button"); cbtn.type="button"; cbtn.textContent="このタブを閉じる";
     cbtn.addEventListener("click",function(){
@@ -1888,8 +1892,21 @@ function setDisabled(f){
   var ch; try{ch=new BroadcastChannel(key);}catch(e){return;}
   var myId=Math.random().toString(36).slice(2);
   var myTs=Date.now();
-  function claim(){ myTs=Date.now(); setDisabled(false); try{ch.postMessage({t:"claim",id:myId,ts:myTs});}catch(e){} }
+  function claim(){ myTs=Date.now();
+    // 現在のウィンドウを編集対象にする＝他ウィンドウが更新した最新内容（共有 localStorage）を取り込む
+    try{edits=JSON.parse(localStorage.getItem(LSKEY)||"{}");}catch(e){}
+    try{confirms=JSON.parse(localStorage.getItem(LSKEY_C)||"{}");}catch(e){}
+    try{propagated=JSON.parse(localStorage.getItem(LSKEY_P)||"{}");}catch(e){}
+    try{updateEditedCount();updateConfirmCount();}catch(e){}
+    setDisabled(false);                                        // 末尾で render()
+    try{ch.postMessage({t:"claim",id:myId,ts:myTs});}catch(e){}
+  }
   window.__ktClaim=claim;
+  // 「現在（フォーカス中）のウィンドウを常に優先」：ロック中の窓が前面になったら自動で編集対象を奪い、他をロック。
+  // （検索・参照は編集に影響しないため ?view=ref の参照窓は対象外＝ロックされず、検索結果はハイライト表示のまま。）
+  function claimIfCurrent(){ if(DISABLED)claim(); }
+  window.addEventListener("focus",claimIfCurrent);
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible")claimIfCurrent(); });
   ch.onmessage=function(ev){ var m=ev.data||{}; if(m.t!=="claim"||m.id===myId)return;
     if(m.ts>myTs||(m.ts===myTs&&m.id>myId)){ setDisabled(true); }         // 相手が新しい → 自分を無効化
     else { try{ch.postMessage({t:"claim",id:myId,ts:myTs});}catch(e){} }  // 自分が新しい → 主張し返す（相手を無効化）
@@ -2073,6 +2090,25 @@ document.querySelectorAll(".vtab").forEach(b=>b.addEventListener("click",()=>swi
       toastC("Indexを作成しました（"+n+"件のTM）");refreshStatus();
     }).catch(function(e){b.disabled=false;b.textContent=old;toastC("Index作成エラー: "+e);});
   });
+  // 検索ヒット語の本文ハイライト（結果の EN/JA セル）。検索時の条件を保持して renderResults で使う。
+  var _concHL={enRe:null,jaRe:null};
+  function _concRe(tokens,cs,rx){
+    if(!tokens.length)return null;
+    var parts=tokens.map(function(t){if(rx){try{new RegExp(t);return t;}catch(e){return reEsc(t);}}return reEsc(t);});
+    try{return new RegExp("("+parts.join("|")+")",cs?"g":"gi");}catch(e){return null;}
+  }
+  function concHiliteHTML(text,re){
+    var s=String(text==null?"":text);
+    if(!re)return esc(s);
+    var out="",last=0,m;re.lastIndex=0;
+    while((m=re.exec(s))){
+      if(m.index>last)out+=esc(s.slice(last,m.index));
+      out+='<mark class="conc-hit">'+esc(m[0])+'</mark>';
+      last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;
+    }
+    out+=esc(s.slice(last));
+    return out;
+  }
   function doSearch(){
     var tms=CONC.filter(function(t){return t.checked;}).map(function(t){return t.path;});
     if(!tms.length){toastC("検索対象TMを選択してください");return;}
@@ -2082,6 +2118,12 @@ document.querySelectorAll(".vtab").forEach(b=>b.addEventListener("click",()=>swi
       +"&mode="+document.getElementById("concmode").value
       +"&case="+(document.getElementById("conccase").checked?"1":"0")
       +"&regex="+(document.getElementById("concregex").checked?"1":"0");
+    // ハイライト用 regex を確定（field スコープに応じ EN/JA を出し分け）
+    var _toks=q.trim().split(/\s+/).filter(Boolean);
+    var _cs=document.getElementById("conccase").checked,_rx=document.getElementById("concregex").checked;
+    var _fld=document.getElementById("concfield").value,_re=_concRe(_toks,_cs,_rx);
+    _concHL.enRe=(_fld==="both"||_fld==="en")?_re:null;
+    _concHL.jaRe=(_fld==="both"||_fld==="ja")?_re:null;
     var rb=document.getElementById("concgo");rb.disabled=true;
     apiT("/api/conc-search?"+params).then(function(d){rb.disabled=false;renderResults(d);}).catch(function(e){rb.disabled=false;toastC("検索エラー: "+e);});
   }
@@ -2094,7 +2136,7 @@ document.querySelectorAll(".vtab").forEach(b=>b.addEventListener("click",()=>swi
     if(!rows.length){h+='<div class="histhint">一致する用例はありません。</div>';box.innerHTML=h;return;}
     h+='<div class="conccount">'+rows.length+' 件'+(d.truncated?'（上限で打ち切り）':'')+'</div>';
     h+='<table class="conctable"><thead><tr><th>英語</th><th>日本語訳</th><th>TM</th><th>更新</th></tr></thead><tbody>'
-      +rows.map(function(r){return '<tr><td>'+esc(r.en)+'</td><td>'+esc(r.ja)+'</td><td class="cm">'+esc(r.tm)+'</td><td class="cm">'+esc(fmtDate(r.date))+'</td></tr>';}).join("")
+      +rows.map(function(r){return '<tr><td>'+concHiliteHTML(r.en,_concHL.enRe)+'</td><td>'+concHiliteHTML(r.ja,_concHL.jaRe)+'</td><td class="cm">'+esc(r.tm)+'</td><td class="cm">'+esc(fmtDate(r.date))+'</td></tr>';}).join("")
       +'</tbody></table>';
     box.innerHTML=h;
   }
