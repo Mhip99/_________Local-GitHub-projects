@@ -214,6 +214,17 @@ mark.mark-cur{background:#ff9f45;color:#000;box-shadow:0 0 0 1px #d87400;border-
 :root[data-theme="dark"] mark.mark-cur{background:#b5720f;color:#fff;box-shadow:0 0 0 1px #e59326;}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.mark{background:#6b5a1a;color:#fff;}
   :root:not([data-theme="light"]) mark.mark-cur{background:#b5720f;color:#fff;box-shadow:0 0 0 1px #e59326;}}
+/* QA 差分強調（#qahl ON のとき）：不一致(数値/タグ)=赤系 / Not approved の Fuzzy 差分=黄系。検索の mark とは別色で競合しない。 */
+mark.hl-mismatch{background:#ffd5d0;color:#7a1710;box-shadow:0 0 0 1px #e0776c;border-radius:2px;padding:0 1px;}
+.tag.hl-mismatch-chip{box-shadow:0 0 0 2px #e0776c;background:#ffd5d0;color:#7a1710;}
+mark.hl-fuzzy{background:#fff0b3;color:#6b4e00;border-radius:2px;padding:0 1px;}
+#rows.qahl-on tr.naflag td.en ins,#rows.qahl-on tr.naflag td.en del{outline:1px dashed #d8a400;outline-offset:1px;}
+:root[data-theme="dark"] mark.hl-mismatch{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 1px #9a3b32;}
+:root[data-theme="dark"] .tag.hl-mismatch-chip{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 2px #9a3b32;}
+:root[data-theme="dark"] mark.hl-fuzzy{background:#4d3d08;color:#ffe9a6;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.hl-mismatch{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 1px #9a3b32;}
+  :root:not([data-theme="light"]) .tag.hl-mismatch-chip{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 2px #9a3b32;}
+  :root:not([data-theme="light"]) mark.hl-fuzzy{background:#4d3d08;color:#ffe9a6;}}
 /* 最終確認（QA）ポップアップ */
 .qapanel{position:fixed;top:64px;right:24px;z-index:61;width:460px;max-width:calc(100vw - 24px);max-height:82vh;display:flex;flex-direction:column;
   background:var(--surface);border:1px solid var(--hairline-strong);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.3);}
@@ -500,6 +511,7 @@ body.spellon .spellbtn{display:inline-flex;}
     <label class="toggle" title="編集済みのセグメントのみ表示"><input type="checkbox" id="editedonly"> 編集済</label>
     <label class="toggle" title="確定済みのセグメントのみ表示"><input type="checkbox" id="confirmedonly"> 確定済</label>
     <label class="toggle" title="原文と訳で数値/タグが食い違う「要確認」行のみ表示"><input type="checkbox" id="qaonly"> 要確認のみ<span id="qacount" class="qacount"></span></label>
+    <label class="toggle" title="該当部分をハイライト：数値/タグ不一致（赤・原文/訳とも）と、未承認(Fuzzy)行の原文の変化箇所（ins/del）を強調。訳文の Fuzzy 差分は参考（語の対応は近似）。既定ON"><input type="checkbox" id="qahl" checked> 差分強調</label>
     <label class="toggle" title="Repetition（オートプロパゲーション）：セグメントを確定したとき、同一原文（完全一致）の他セグメントへ同じ訳を自動で流し込む（確定は手動）"><input type="checkbox" id="autoprop"> Repetition</label>
     <label class="toggle" title="スペル・文法チェック（ON）：訳文欄のブラウザ内蔵スペルチェック＋Claude点検結果(⚠)を表示。既定OFF。機密は外部へ送信しません（点検は手介在のClaudeパス）。内蔵スペルチェックの『高度/クラウド』や拡張はOFF推奨"><input type="checkbox" id="spellchk"> 文章チェック</label>
     <button class="minibtn" id="ltstart" type="button" title="LanguageTool（英語文法チェック）を起動（起動_LanguageTool.bat を実行・サーバーモード）" hidden>LanguageTool 起動</button>
@@ -649,10 +661,11 @@ function insertChipAt(field,ph){const s=SEG[+field.getAttribute("data-i")];field
   else{field.appendChild(chip);}
   saveJaField(field);}
 
-const state={cat:"all",bands:new Set(),q:"",fq:"",frx:false,fcs:false,fscope:"target",editMode:false,editedOnly:false,confirmedOnly:false,qaOnly:false};
+const state={cat:"all",bands:new Set(),q:"",fq:"",frx:false,fcs:false,fscope:"target",editMode:false,editedOnly:false,confirmedOnly:false,qaOnly:false,qahl:true};
 try{if(localStorage.getItem("kotonoha-fr-rx")==="1")state.frx=true;}catch(e){}
 try{if(localStorage.getItem("kotonoha-fr-cs")==="1")state.fcs=true;}catch(e){}
 try{var _sc=localStorage.getItem("kotonoha-fr-scope");if(_sc==="source"||_sc==="both")state.fscope=_sc;}catch(e){}
+try{if(localStorage.getItem("kotonoha-qahl")==="0")state.qahl=false;}catch(e){}
 const ART=((document.querySelector(".filepill")||{}).textContent||"export").replace("DEMO","").trim();
 const LSKEY="tmx-edits:"+ART;
 const LSKEY_C="tmx-confirms:"+ART;
@@ -737,6 +750,72 @@ function qaFlag(i){var s=SEG[i];if(!s)return false;
   return false;
 }
 function qaCount(){var n=0;for(var i=0;i<SEG.length;i++){if(qaFlag(i))n++;}return n;}
+
+// ===== 差分強調（#qahl）: 描画済み DOM のテキストノードへ安全に <mark> を挿入 =====
+// チップ(.tag)・既存 mark・編集欄(.jaedit) の内側は対象外にして HTML を壊さない。
+function _normNum(s){return String(s).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/．/g,".");}
+function _markTokens(el,re,cls,test){
+  if(!el)return;
+  var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(!n.nodeValue)return NodeFilter.FILTER_REJECT;
+    var p=n.parentNode;while(p&&p!==el){if(p.classList&&(p.classList.contains("tag")||p.classList.contains("jaedit"))||p.nodeName==="MARK")return NodeFilter.FILTER_REJECT;p=p.parentNode;}
+    return NodeFilter.FILTER_ACCEPT;}});
+  var tns=[],node;while(node=walker.nextNode())tns.push(node);
+  tns.forEach(function(tn){
+    var txt=tn.nodeValue;re.lastIndex=0;var m,last=0,found=false,frag=document.createDocumentFragment();
+    while((m=re.exec(txt))){
+      if(!test(m[0])){if(m[0].length===0)re.lastIndex++;continue;}
+      found=true;
+      if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      var mk=document.createElement("mark");mk.className=cls;mk.textContent=m[0];frag.appendChild(mk);
+      last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;}
+    if(found){if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));tn.parentNode.replaceChild(frag,tn);}});
+}
+function _markNums(el,offSet){_markTokens(el,/[0-9０-９]+(?:[.,．][0-9０-９]+)?/g,"hl-mismatch",function(t){return offSet[_normNum(t)]===1;});}
+function _markChip(cell,ph){if(!cell)return;var ns=cell.querySelectorAll('.tag[data-ph="'+ph+'"]');Array.prototype.forEach.call(ns,function(c){c.classList.add("hl-mismatch-chip");});}
+// JA 側 Fuzzy（ベストエフォート）: 一致元TM(tm)と現訳(cur)の共通前後をはさんだ中央差分を強調。
+// チップ無し・単一テキストノード前提（それ以外は安全のためスキップ）。
+function _lcp(a,b){var i=0,n=Math.min(a.length,b.length);while(i<n&&a[i]===b[i])i++;return i;}
+function _lcsuf(a,b,max){var i=0,n=Math.min(a.length,b.length,max);while(i<n&&a[a.length-1-i]===b[b.length-1-i])i++;return i;}
+function _markJaFuzzy(cell,tm,cur){
+  if(!cell||!cur||cur===tm)return;
+  var p=_lcp(cur,tm),q=_lcsuf(cur,tm,Math.min(cur.length,tm.length)-p),s0=p,e0=cur.length-q;
+  if(e0<=s0)return;
+  var tn=null,walker=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT,null);
+  tn=walker.nextNode();if(!tn)return;
+  var txt=tn.nodeValue||"";if(txt.length<e0||txt.slice(s0,e0)!==cur.slice(s0,e0))return;
+  var frag=document.createDocumentFragment();
+  if(s0>0)frag.appendChild(document.createTextNode(txt.slice(0,s0)));
+  var mk=document.createElement("mark");mk.className="hl-fuzzy";mk.textContent=txt.slice(s0,e0);frag.appendChild(mk);
+  if(e0<txt.length)frag.appendChild(document.createTextNode(txt.slice(e0)));
+  tn.parentNode.replaceChild(frag,tn);
+}
+function highlightQA(){
+  if(!state.qahl)return;
+  var rows=document.getElementById("rows");if(!rows)return;
+  Array.prototype.forEach.call(rows.querySelectorAll("tr"),function(tr){
+    var idx=+tr.getAttribute("data-i");var s=SEG[idx];if(!s)return;
+    var enCell=tr.querySelector("td.en"),jaCell=tr.querySelector("td.ja");
+    var jaOK=jaCell&&!state.editMode;                       // 編集モードの訳欄には触れない
+    // A: 数値・タグ不一致（qaFlag 行の食い違いトークンのみ）
+    if(qaFlag(idx)){
+      var src=plain(s.en),tgt=(jaValue(idx)||"");
+      var be=_bag(_nums(src)),bt=_bag(_nums(tgt)),off={};
+      Object.keys(be).forEach(function(k){if(be[k]!==(bt[k]||0))off[k]=1;});
+      Object.keys(bt).forEach(function(k){if(bt[k]!==(be[k]||0))off[k]=1;});
+      if(Object.keys(off).length){_markNums(enCell,off);if(jaOK)_markNums(jaCell,off);}
+      var sset={},tset={};_tags(src).forEach(function(x){sset[x]=1;});_tags(tgt).forEach(function(x){tset[x]=1;});
+      Object.keys(sset).forEach(function(x){if(!tset[x])_markChip(enCell,x.replace(/[{}]/g,""));});
+      Object.keys(tset).forEach(function(x){if(!sset[x]&&jaOK)_markChip(jaCell,x.replace(/[{}]/g,""));});
+    }
+    // B(JA): 未承認(Fuzzy)行の訳で、一致元TMからの変化箇所を強調（チップ無し・非編集時のみ）
+    if(tr.classList.contains("naflag")&&jaOK){
+      var tm=(s.tm||"").trim();
+      if(tm&&tm!=="—"&&!jaCell.querySelector(".tag"))_markJaFuzzy(jaCell,tm,(jaValue(idx)||""));
+    }
+    // B(EN)=CSS（#rows.qahl-on tr.naflag td.en ins/del）
+  });
+}
 
 // ===== オートプロパゲーション: 確定時、同一原文（完全一致）の他セグメントへ訳を流し込む =====
 // 既定ON。localStorage(kotonoha-autoprop) で保持（uistate シムでサーバー同期＝別ブラウザでも維持）。
@@ -960,7 +1039,7 @@ function render(){
     const qatag=qaFlag(idx)?'<span class="sttag qa-warn" title="原文と訳で数値またはタグが一致しません（要確認）">⚠要確認</span>':'';
     const hasTgt=!!jaCur.trim();
     const confCell=`<td class="confcol"><input type="checkbox" class="confbox" data-i="${idx}" ${confirmed?'checked':''} ${hasTgt?'':'disabled'} title="${hasTgt?'TEP 確定（Live_TM へ書き戻し対象）':'訳文が空のため確定できません'}"></td>`;
-    return `<tr data-i="${idx}" class="${edited?'edited ':''}${confirmed?'confirmed':''}">
+    return `<tr data-i="${idx}" class="${edited?'edited ':''}${confirmed?'confirmed':''}${(s.status==="notapproved"&&!confirmed)?' naflag':''}">
       <td class="idx">${idx+1}</td>
       <td class="matchcell">${(idx in propagated)?`<span class="bandtag b-rep" title="Repetition（オートプロパゲーション：同一原文からの自動伝播）">R</span>`:`<span class="bandtag ${cls}">${s.b}</span><span class="pct">${s.pct}%</span><span class="cat">${CATJA[s.cat]}</span>`}${sttag}${statustag}${qatag}</td>
       <td class="en">${withChips(diff(s.en),s.tags)}</td>
@@ -971,6 +1050,8 @@ function render(){
   }).join("");
   if(typeof syncConfAll==="function")syncConfAll();
   if(typeof syncRunMtBtn==="function")syncRunMtBtn();
+  rows.classList.toggle("qahl-on",!!state.qahl);
+  try{highlightQA();}catch(e){}
   try{const _sr=findRe();highlightVisible(_sr);updateFindUI(_sr);}catch(e){}
 }
 
@@ -1050,6 +1131,8 @@ document.getElementById("editmode").addEventListener("change",e=>{state.editMode
 document.getElementById("editedonly").addEventListener("change",e=>{state.editedOnly=e.target.checked;render();});
 document.getElementById("confirmedonly").addEventListener("change",e=>{state.confirmedOnly=e.target.checked;render();});
 document.getElementById("qaonly").addEventListener("change",e=>{state.qaOnly=e.target.checked;render();});
+(function(){var b=document.getElementById("qahl");if(!b)return;b.checked=!!state.qahl;
+  b.addEventListener("change",function(){state.qahl=b.checked;try{localStorage.setItem("kotonoha-qahl",b.checked?"1":"0");}catch(e){}render();});})();
 // 訳欄（contenteditable）の編集 → {n} 込みで保存
 document.getElementById("rows").addEventListener("input",e=>{
   const field=e.target.closest(".jaedit");if(!field)return;
