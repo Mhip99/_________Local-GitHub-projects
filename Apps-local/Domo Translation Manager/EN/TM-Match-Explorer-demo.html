@@ -1,0 +1,2346 @@
+<title>TM Match Explorer</title>
+<meta name="description" content="Interactive viewer for TM match analysis.">
+<link rel="stylesheet" href="/fonts/dtm-fonts.css">
+<style>
+:root{
+  --ground:#F5F6F8; --surface:#FFFFFF; --surface-2:#FBFCFD;
+  --ink:#1B1F27; --muted:#5C6470; --faint:#8A929E;
+  --hairline:#E4E7EC; --hairline-strong:#D2D7DE;
+  --accent:#146C82; --accent-ink:#0E5566; --accent-wash:#E4F0F3;
+  --reuse:#2E9E6B; --reuse-wash:#E4F3EC;
+  --modify:#B77C1F; --modify-wash:#F6ECD8;
+  --new:#C0503E; --new-wash:#F6E4E0;
+  --add-ink:#1C7A4F; --add-bg:#E2F2E9;
+  --del-ink:#B24230; --del-bg:#F7E5E1;
+  --shadow:0 1px 2px rgba(20,30,45,.04), 0 4px 16px rgba(20,30,45,.05);
+  --radius:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ground:#101319; --surface:#191D25; --surface-2:#1F242D;
+  --ink:#E9EBEF; --muted:#9BA3AF; --faint:#6E7783;
+  --hairline:#2A303A; --hairline-strong:#39414D;
+  --accent:#48AEC6; --accent-ink:#8FD3E2; --accent-wash:#173038;
+  --reuse:#4CB985; --reuse-wash:#15302479;
+  --modify:#D6A24A; --modify-wash:#33280f79;
+  --new:#DE6E5C; --new-wash:#33191479;
+  --add-ink:#6FD3A0; --add-bg:#123024;
+  --del-ink:#E88C7A; --del-bg:#331A16;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.35);
+}}
+:root[data-theme="dark"]{
+  --ground:#101319; --surface:#191D25; --surface-2:#1F242D;
+  --ink:#E9EBEF; --muted:#9BA3AF; --faint:#6E7783;
+  --hairline:#2A303A; --hairline-strong:#39414D;
+  --accent:#48AEC6; --accent-ink:#8FD3E2; --accent-wash:#173038;
+  --reuse:#4CB985; --reuse-wash:#15302479;
+  --modify:#D6A24A; --modify-wash:#33280f79;
+  --new:#DE6E5C; --new-wash:#33191479;
+  --add-ink:#6FD3A0; --add-bg:#123024;
+  --del-ink:#E88C7A; --del-bg:#331A16;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--ground);color:var(--ink);
+  font-family:"IBM Plex Sans","Noto Sans JP",system-ui,sans-serif;
+  line-height:1.55;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:1140px;margin:0 auto;padding:32px 24px 72px;}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+
+/* header */
+header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;margin-bottom:28px;}
+.brand .eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;}
+.brand h1{font-family:"Fraunces",serif;font-weight:600;font-size:clamp(28px,4vw,40px);
+  line-height:1.05;margin:.15em 0 .1em;text-wrap:balance;letter-spacing:-.01em;}
+.brand p{margin:0;color:var(--muted);font-size:14.5px;max-width:60ch;}
+.filepill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--hairline);
+  border-radius:999px;padding:7px 13px;font-size:12.5px;color:var(--muted);box-shadow:var(--shadow);}
+.filepill .dot{width:7px;height:7px;border-radius:50%;background:var(--reuse);}
+.themebtn{background:var(--surface);border:1px solid var(--hairline);color:var(--muted);
+  border-radius:8px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer;}
+.themebtn:hover{border-color:var(--hairline-strong);color:var(--ink);}
+
+/* summary */
+.summary{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;margin-bottom:22px;}
+@media(max-width:820px){.summary{grid-template-columns:1fr;}}
+.card{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius);box-shadow:var(--shadow);}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);}
+.tile{padding:16px 16px 14px;border-right:1px solid var(--hairline);}
+.tile:last-child{border-right:none;}
+.tile .k{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600;}
+.tile .v{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:27px;line-height:1.15;margin-top:4px;font-variant-numeric:tabular-nums;}
+.tile .s{font-size:12px;color:var(--muted);}
+.tile.accent .v{color:var(--accent);} .tile.reuse .v{color:var(--reuse);} .tile.new .v{color:var(--new);}
+.panel{padding:16px 18px;}
+.panel h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 12px;font-weight:600;}
+.stack{display:flex;height:20px;border-radius:6px;overflow:hidden;gap:2px;background:var(--surface);}
+.stack span{display:block;height:100%;}
+.stack .s-reuse{background:var(--reuse);} .stack .s-modify{background:var(--modify);} .stack .s-new{background:var(--new);}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted);}
+.legend .li{display:flex;align-items:center;gap:6px;}
+.legend .sw{width:10px;height:10px;border-radius:3px;}
+.bands{margin-top:4px;display:flex;flex-direction:column;gap:7px;}
+.band{display:grid;grid-template-columns:74px 1fr 34px;align-items:center;gap:10px;font-size:12.5px;}
+.band .bar{height:8px;border-radius:4px;background:var(--accent);opacity:.85;min-width:2px;}
+.band .ct{text-align:right;color:var(--muted);}
+.band .nm{color:var(--muted);font-weight:500;}
+
+/* controls */
+.controls{position:sticky;top:0;z-index:5;background:var(--ground);
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0 12px;margin-bottom:6px;border-bottom:1px solid var(--hairline);}
+.search{flex:1;min-width:190px;position:relative;}
+.search input{width:100%;padding:9px 12px 9px 32px;border:1px solid var(--hairline-strong);border-radius:8px;
+  background:var(--surface);color:var(--ink);font:inherit;font-size:14px;}
+.search input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);}
+.seg{display:inline-flex;border:1px solid var(--hairline-strong);border-radius:8px;overflow:hidden;}
+.seg button{background:var(--surface);border:none;border-right:1px solid var(--hairline);color:var(--muted);
+  font:inherit;font-size:13px;padding:8px 12px;cursor:pointer;}
+.seg button:last-child{border-right:none;}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff;}
+.chips{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{background:var(--surface);border:1px solid var(--hairline-strong);border-radius:999px;
+  color:var(--muted);font:inherit;font-size:12.5px;padding:6px 11px;cursor:pointer;}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--ground);border-color:var(--ink);}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none;}
+.toggle input{appearance:none;width:34px;height:19px;border-radius:999px;background:var(--hairline-strong);position:relative;cursor:pointer;transition:background .15s;}
+.toggle input:checked{background:var(--accent);}
+.toggle input::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s;}
+.toggle input:checked::after{left:17px;}
+
+/* table */
+.count{color:var(--muted);font-size:12.5px;margin:12px 2px;}
+.tablewrap{overflow-x:auto;border:1px solid var(--hairline);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);}
+table{border-collapse:collapse;width:100%;min-width:820px;}
+thead th{position:sticky;top:0;background:var(--surface-2);text-align:left;font-size:11px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--faint);font-weight:600;padding:11px 14px;border-bottom:1px solid var(--hairline-strong);}
+tbody td{padding:12px 14px;border-bottom:1px solid var(--hairline);vertical-align:top;font-size:14px;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr:hover{background:var(--surface-2);}
+td.idx{color:var(--faint);font-family:"IBM Plex Mono",monospace;font-size:12.5px;width:38px;}
+td.ja{font-family:"Noto Sans JP","IBM Plex Sans",system-ui,sans-serif;}
+td.tm{color:var(--muted);}
+.matchcell{display:flex;flex-direction:column;align-items:flex-start;gap:3px;white-space:normal;}
+.matchcell .pct,.matchcell .cat,.matchcell .sttag{margin-top:0;}
+.matchcell .qa-warn{margin-left:0;}
+.bandtag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;
+  padding:2px 7px;border-radius:5px;border:1px solid transparent;}
+.b-reuse{color:var(--reuse);background:var(--reuse-wash);border-color:var(--reuse);}
+.b-modify{color:var(--modify);background:var(--modify-wash);border-color:var(--modify);}
+.b-new{color:var(--new);background:var(--new-wash);border-color:var(--new);}
+.b-rep{color:var(--reuse);background:var(--reuse-wash);border-color:var(--reuse);}
+.pct{display:block;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);margin-top:5px;}
+.cat{display:block;font-size:11px;color:var(--faint);margin-top:2px;}
+ins{background:var(--add-bg);color:var(--add-ink);text-decoration:none;border-radius:3px;padding:0 2px;font-weight:500;}
+del{background:var(--del-bg);color:var(--del-ink);border-radius:3px;padding:0 2px;}
+body.hide-del del{display:none;}
+.empty{padding:40px;text-align:center;color:var(--muted);}
+footer{margin-top:26px;color:var(--faint);font-size:12px;text-align:center;}
+footer code{font-family:"IBM Plex Mono",monospace;color:var(--muted);}
+.demoflag{display:inline-block;background:var(--modify-wash);color:var(--modify);border:1px solid var(--modify);
+  font-size:11px;font-weight:600;padding:2px 8px;border-radius:5px;letter-spacing:.03em;}
+.expbtn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+.expbtn:hover{background:var(--accent-ink);}
+.editcount{font-size:12.5px;color:var(--accent);font-family:"IBM Plex Mono",monospace;font-weight:600;}
+.jaedit{width:100%;min-width:230px;font-family:"Noto Sans JP","IBM Plex Sans",system-ui,sans-serif;font-size:14px;line-height:1.5;
+  border:1px solid var(--hairline-strong);border-radius:6px;padding:6px 8px;background:var(--surface-2);color:var(--ink);resize:vertical;}
+.jaedit:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+tr.edited td.idx{box-shadow:inset 3px 0 0 var(--accent);}
+td.ja.isedited::after{content:"Edited";font-size:10px;color:var(--accent);margin-left:6px;font-weight:600;vertical-align:top;}
+.sttag{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:600;padding:1px 5px;border-radius:4px;margin-top:5px;letter-spacing:.02em;}
+.st-mt{color:var(--new);background:var(--new-wash);border:1px solid var(--new);}
+.st-tm{color:var(--muted);background:var(--surface-2);border:1px solid var(--hairline-strong);}
+.st-unapp{color:#9a6700;background:#fff6e0;border:1px solid #e3b23c;margin-left:4px;}
+.qa-warn{color:#b3261e;background:#fdecea;border:1px solid #e0a1a1;margin-left:4px;}
+.qacount{color:#b3261e;font-weight:700;}
+@media (prefers-color-scheme:dark){.st-unapp{color:#f0c674;background:#3a2f12;border-color:#7a5c16;}.qa-warn{color:#f3a6a0;background:#3a1a18;border-color:#7a2a24;}}
+.japlaceholder{color:var(--faint);font-style:italic;}
+/* Inline protected tags (chips) */
+.tag{display:inline-block;background:var(--accent-wash);color:var(--accent-ink);border:1px solid var(--accent);
+  border-radius:3px;padding:0 3px;margin:0 1px;font-family:"IBM Plex Mono",monospace;font-size:9px;font-weight:700;
+  line-height:1.4;min-width:11px;text-align:center;cursor:help;user-select:none;white-space:nowrap;vertical-align:middle;}
+.jaedit[contenteditable]{min-height:34px;white-space:pre-wrap;}
+.jaedit[contenteditable]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.palette{display:flex;gap:3px;flex-wrap:wrap;align-items:center;margin-bottom:5px;}
+.palette .plab{font-size:11px;color:var(--faint);}
+.taginsert{display:inline-block;background:var(--surface-2);color:var(--accent-ink);border:1px dashed var(--accent);
+  border-radius:3px;padding:0 4px;min-width:13px;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:9.5px;font-weight:700;cursor:pointer;user-select:none;}
+.taginsert:hover{background:var(--accent);color:#fff;}
+/* confirm (TEP sign-off) */
+.confcol{width:56px;text-align:center;white-space:nowrap;}
+    .confalllab{display:inline-flex;align-items:center;gap:4px;cursor:pointer;}
+    .confalllab input{margin:0;cursor:pointer;}
+.confbox{width:17px;height:17px;cursor:pointer;accent-color:var(--reuse);}
+.confbox:disabled{cursor:not-allowed;opacity:.4;}
+tr.confirmed{background:var(--reuse-wash);}
+tr.confirmed td.idx{box-shadow:inset 3px 0 0 var(--reuse);}
+td.ja.isconfirmed::after{content:"Confirm";font-size:10px;color:var(--reuse);margin-left:6px;font-weight:600;vertical-align:top;}
+.confcount{font-size:12.5px;color:var(--reuse);font-family:"IBM Plex Mono",monospace;font-weight:600;}
+.minibtn{background:var(--surface);border:1px solid var(--hairline-strong);color:var(--muted);border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer;}
+.minibtn:hover{border-color:var(--reuse);color:var(--ink);}
+/* Find and Replace popup; match highlight */
+.search input.bad,.frpanel input.bad{border-color:#d33!important;outline-color:#d33!important;}
+.fbtn{background:var(--surface);border:1px solid var(--hairline-strong);color:var(--muted);border-radius:7px;padding:5px 9px;font:inherit;font-size:12.5px;font-weight:700;line-height:1;cursor:pointer;}
+.fbtn:hover{border-color:var(--reuse);color:var(--ink);}
+.fbtn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent);}
+.findcount{color:var(--muted);font-size:12px;white-space:nowrap;margin-left:auto;}
+.frpanel{position:fixed;top:72px;right:28px;z-index:60;width:360px;max-width:calc(100vw - 24px);
+  background:var(--surface);border:1px solid var(--hairline-strong);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.28);}
+.frpanel[hidden]{display:none;}
+.frhd{display:flex;align-items:center;justify-content:space-between;cursor:move;
+  padding:9px 12px;border-bottom:1px solid var(--hairline);border-radius:12px 12px 0 0;background:var(--ground);}
+.frtitle{font-weight:700;font-size:13px;color:var(--ink);}
+.frclose{background:none;border:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:0 4px;}
+.frclose:hover{color:var(--ink);}
+.frbody{padding:11px 12px 12px;display:flex;flex-direction:column;gap:9px;}
+.frrow{display:flex;align-items:center;gap:8px;}
+.frlab{flex:0 0 48px;color:var(--muted);font-size:12.5px;font-weight:600;}
+.frpanel input[type=text]{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--hairline-strong);
+  border-radius:8px;background:var(--ground);color:var(--ink);font:inherit;font-size:13px;}
+.frpanel input[type=text]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent);}
+.fropts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.frscope{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;}
+.frscope select{padding:4px 6px;border:1px solid var(--hairline-strong);border-radius:6px;background:var(--ground);color:var(--ink);font:inherit;font-size:12px;}
+.frchk{display:inline-flex;align-items:center;gap:4px;color:var(--muted);font-size:12px;cursor:pointer;white-space:nowrap;}
+.frchk input{cursor:pointer;margin:0;width:auto;}
+.minibtn:disabled,.frpanel input:disabled{opacity:.45;cursor:not-allowed;}
+.frnote{color:var(--faint);font-size:11.5px;}
+.frbtns{display:flex;flex-wrap:wrap;gap:6px;}
+.findstat{color:var(--muted);font-size:12px;min-height:16px;}
+mark.mark{background:#ffe58a;color:inherit;border-radius:2px;padding:0 1px;}
+mark.mark-cur{background:#ff9f45;color:#000;box-shadow:0 0 0 1px #d87400;border-radius:2px;padding:0 1px;}
+:root[data-theme="dark"] mark.mark{background:#6b5a1a;color:#fff;}
+:root[data-theme="dark"] mark.mark-cur{background:#b5720f;color:#fff;box-shadow:0 0 0 1px #e59326;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.mark{background:#6b5a1a;color:#fff;}
+  :root:not([data-theme="light"]) mark.mark-cur{background:#b5720f;color:#fff;box-shadow:0 0 0 1px #e59326;}}
+/* QA diff emphasis (#when qahl is ON): mismatch(Numeric/Tag)=Reddish / Fuzzy diff for Not approved=Yellow tones. A different color from search mark so they don’t conflict. */
+mark.hl-mismatch{background:#ffd5d0;color:#7a1710;box-shadow:0 0 0 1px #e0776c;border-radius:2px;padding:0 1px;}
+.tag.hl-mismatch-chip{box-shadow:0 0 0 2px #e0776c;background:#ffd5d0;color:#7a1710;}
+mark.hl-fuzzy{background:#fff0b3;color:#6b4e00;border-radius:2px;padding:0 1px;}
+#rows.qahl-on tr.naflag td.en ins,#rows.qahl-on tr.naflag td.en del{outline:1px dashed #d8a400;outline-offset:1px;}
+:root[data-theme="dark"] mark.hl-mismatch{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 1px #9a3b32;}
+:root[data-theme="dark"] .tag.hl-mismatch-chip{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 2px #9a3b32;}
+:root[data-theme="dark"] mark.hl-fuzzy{background:#4d3d08;color:#ffe9a6;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.hl-mismatch{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 1px #9a3b32;}
+  :root:not([data-theme="light"]) .tag.hl-mismatch-chip{background:#5a1c17;color:#ffcfc8;box-shadow:0 0 0 2px #9a3b32;}
+  :root:not([data-theme="light"]) mark.hl-fuzzy{background:#4d3d08;color:#ffe9a6;}}
+/* Emphasize Concordance search hit words (search mark(Yellow), QA(Red/Yellow) a different color = greenish) */
+mark.conc-hit{background:#cdeccd;color:#14421a;border-radius:2px;padding:0 1px;}
+:root[data-theme="dark"] mark.conc-hit{background:#244a28;color:#cdeccd;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) mark.conc-hit{background:#244a28;color:#cdeccd;}}
+/* Final check (QA) popup */
+.qapanel{position:fixed;top:64px;right:24px;z-index:61;width:460px;max-width:calc(100vw - 24px);max-height:82vh;display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--hairline-strong);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.3);}
+.qapanel[hidden]{display:none;}
+.qahd{display:flex;align-items:center;justify-content:space-between;cursor:move;padding:9px 12px;border-bottom:1px solid var(--hairline);border-radius:12px 12px 0 0;background:var(--ground);}
+.qatitle{font-weight:700;font-size:13px;color:var(--ink);}
+.qabody{padding:11px 12px 12px;display:flex;flex-direction:column;gap:10px;overflow:auto;}
+.qaopts{display:flex;flex-direction:column;gap:7px;}
+.qachk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer;}
+.qachk input{margin:0;width:auto;cursor:pointer;}
+.qadesc{color:var(--faint);font-size:11.5px;}
+.qabtns{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.qaresult{display:flex;flex-direction:column;gap:8px;}
+.qasec{border:1px solid var(--hairline);border-radius:8px;overflow:hidden;}
+.qasechd{background:var(--ground);padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--ink);}
+.qalist{max-height:32vh;overflow:auto;}
+.qarow{display:flex;gap:8px;padding:5px 10px;border-top:1px solid var(--hairline);font-size:12px;align-items:flex-start;}
+.qajump{flex:0 0 auto;color:var(--accent);cursor:pointer;text-decoration:underline;white-space:nowrap;}
+.qatext{flex:1;min-width:0;color:var(--muted);word-break:break-word;}
+.qaok{color:var(--reuse,#2e9e6b);font-size:12.5px;padding:6px 10px;}
+tr.qaflash>td{animation:qaflash 1.4s ease;}
+@keyframes qaflash{0%{background:var(--accent);}100%{background:transparent;}}
+/* Multiple instances: disabled window */
+body.ktdisabled #view-work{pointer-events:none;}
+/* Multi-window exclusion: disabled windows are blocked with a full overlay prompting “Close” (effectively single-window operation) */
+#ktdisbar{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;background:rgba(20,22,28,.94);color:#fff;padding:32px;text-align:center;}
+#ktdisbar .ktdcard{max-width:560px;background:#23262f;border:1px solid rgba(255,255,255,.14);border-radius:14px;
+  padding:26px 28px;box-shadow:0 18px 60px rgba(0,0,0,.5);}
+#ktdisbar .ktdttl{font-size:17px;font-weight:800;margin-bottom:10px;color:#ffd7d2;}
+#ktdisbar .ktdmsg{font-size:14px;line-height:1.7;color:#e7e9ee;}
+#ktdisbar .ktdhint{font-size:12px;color:#aeb3bf;margin-top:10px;}
+#ktdisbar .ktdbtns{display:flex;gap:12px;justify-content:center;margin-top:20px;flex-wrap:wrap;}
+#ktdisbar button{background:#fff;color:#b3261e;border:none;border-radius:8px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;pointer-events:auto;}
+#ktdisbar button.ktdsecondary{background:transparent;color:#cfd3dc;border:1px solid rgba(255,255,255,.3);}
+/* layout: full-width segment table on top; below it history pane (left) + term pane (right) side by side */
+/* view tabs (Translation / Summary) */
+.vtabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--hairline);}
+.vtab{background:transparent;border:1px solid transparent;border-bottom:none;color:var(--muted);border-radius:8px 8px 0 0;padding:8px 18px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+.vtab[aria-pressed="true"]{background:var(--surface);border-color:var(--hairline);color:var(--ink);}
+/* fixed, resizable, scrollable work panes */
+.worklayout{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:auto;}
+.segpane{flex:0 0 auto;height:46vh;min-height:140px;overflow:auto;resize:vertical;border:1px solid var(--hairline);
+  border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow);}
+.segpane table{margin:0;}
+/* Reference box (contains translation history, Terms, Concordance; name hidden): Wrap layout for free placement in all directions.
+   Default is 2 on top + 1 on bottom (each pane about half width). Making panes wider can give 1+2, etc.
+   Each pane can resize both width and height:Adjust individually with both; reorder by header drag-and-drop (order/size preserved).
+   The box itself can also be resized vertically (height preserved). */
+.refbox{flex:0 0 auto;height:46vh;min-height:140px;overflow:auto;resize:vertical;
+  display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;align-items:flex-start;}
+.refpane,.histpane,.termpane{flex:1 1 46%;min-width:200px;height:220px;min-height:110px;overflow:auto;resize:both;
+  display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius);box-shadow:var(--shadow);padding:10px 12px;}
+/* Layout (columns) switch bar + presets */
+.refctl{flex:0 0 100%;display:flex;gap:6px;align-items:center;font-size:11px;color:var(--faint);margin-bottom:-2px;}
+.refctl button{border:1px solid var(--hairline);background:var(--surface);color:inherit;border-radius:6px;padding:2px 9px;font-size:11px;cursor:pointer;}
+.refctl button[aria-pressed="true"]{background:var(--accent,#2b7a78);color:#fff;border-color:transparent;}
+.refbox.cols-1 > .refpane{flex-basis:100%;}
+.refbox.cols-2 > .refpane{flex-basis:46%;}
+.refbox.cols-3 > .refpane{flex-basis:30%;min-width:150px;}
+.refpane.dragover{outline:2px dashed var(--accent,#2b7a78);outline-offset:-3px;}
+.panehd{position:sticky;top:0;background:var(--surface);z-index:1;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0 0 10px;font-weight:600;padding-bottom:4px;}
+.refpane .panehd{cursor:grab;}
+.refpane .panehd:active{cursor:grabbing;}
+.termhint,.histhint{font-size:12.5px;color:var(--faint);}
+.histpane .histsrc{text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500;margin-left:8px;
+  font-family:"IBM Plex Mono","Noto Sans JP",monospace;font-size:12px;}
+.histlist{display:flex;flex-direction:column;gap:8px;}
+.histitem{border:1px solid var(--hairline);border-radius:8px;padding:8px 10px;background:var(--surface-2);}
+.histitem.latest{border-color:var(--reuse);}
+.histitem .meta{font-size:11px;color:var(--faint);font-family:"IBM Plex Mono",monospace;margin-bottom:3px;}
+.histitem .meta .badge-latest{color:var(--reuse);font-weight:600;margin-left:6px;}
+    .histitem .meta .mtlabel{display:inline-block;font-weight:700;color:#fff;background:#b5533a;border-radius:4px;padding:0 6px;font-size:11px;}
+    .histitem .meta .pctlabel{display:inline-block;font-weight:700;color:var(--reuse);font-size:12px;}
+    .histitem .hsrc{color:var(--faint);font-size:12px;margin:2px 0 1px;word-break:break-word;}
+    .histmore{margin:8px 0 2px;border:1px solid var(--hairline);background:var(--surface);color:inherit;border-radius:8px;padding:5px 12px;font-size:12px;cursor:pointer;}
+    .histmore:hover{border-color:var(--accent);}
+.histitem .tgt{font-family:"Noto Sans JP","IBM Plex Sans",system-ui,sans-serif;font-size:13.5px;color:var(--ink);white-space:pre-wrap;}
+#termadd{display:flex;flex-direction:column;gap:6px;border:1px solid var(--hairline);border-radius:8px;padding:10px;margin-bottom:10px;background:var(--surface-2);}
+#termadd input{padding:6px 8px;border:1px solid var(--hairline-strong);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;}
+.termaddrow{display:flex;gap:6px;align-items:baseline;font-size:13px;}
+.termaddrow .k{color:var(--faint);font-size:11px;}
+.termsel{font-weight:600;color:var(--accent);word-break:break-word;}
+.termaddbtn{background:var(--accent);color:#fff;border:none;border-radius:7px;padding:7px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+.termlist{display:flex;flex-direction:column;gap:6px;}
+.termitem{border:1px solid var(--hairline);border-radius:8px;padding:6px 8px;background:var(--surface-2);display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center;}
+.termitem input{padding:5px 7px;border:1px solid var(--hairline-strong);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;min-width:0;}
+.termitem input[readonly]{background:var(--surface-2);color:var(--faint);}
+.termitem .te-act{display:flex;gap:4px;}
+.termitem .te-act button{border:1px solid var(--hairline-strong);background:var(--surface);color:var(--ink);border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer;}
+.termitem .te-act .te-del:hover{border-color:#c0392b;color:#c0392b;}
+.termitem .te-act .te-save:hover{border-color:var(--accent);color:var(--accent);}
+/* Terms pane: Current segment’s EN/JA display + Add form */
+.tpseg{border:1px solid var(--hairline);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:var(--surface-2);}
+.tpk{font-size:11px;color:var(--faint);margin:4px 0 2px;letter-spacing:.04em;}
+.tpen,.tpja{font-size:13px;color:var(--ink);word-break:break-word;user-select:text;}
+.tpadd{display:flex;flex-direction:column;gap:6px;border:1px solid var(--hairline);border-radius:8px;padding:8px 10px;margin-bottom:10px;background:var(--surface-2);}
+.tpadd input{padding:6px 8px;border:1px solid var(--hairline-strong);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;}
+/* Concordance search pane */
+.concwrap{display:flex;flex-direction:column;gap:8px;}
+.conctms{display:flex;flex-wrap:wrap;gap:6px;}
+.conctm{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--hairline);border-radius:999px;padding:3px 8px;font-size:12px;background:var(--surface-2);}
+.conctm .cn{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.conctm .cb{font-size:10.5px;padding:0 5px;border-radius:999px;}
+.conctm .cb.ok{color:#fff;background:#2e9e6b;} .conctm .cb.no{color:var(--faint);border:1px solid var(--hairline);}
+.conctm .cx{cursor:pointer;color:var(--faint);font-weight:700;} .conctm .cx:hover{color:#c0392b;}
+.concctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.concsearch{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.concsearch input[type=search]{flex:1;min-width:140px;padding:6px 8px;border:1px solid var(--hairline-strong);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;}
+.concsearch select{padding:5px 6px;border:1px solid var(--hairline-strong);border-radius:6px;background:var(--surface);color:var(--ink);font-size:12.5px;}
+.conccount{font-size:12px;color:var(--faint);margin:2px 0;}
+.concwarn{font-size:12px;color:var(--work,#b5533a);background:var(--work-bg,#f6ecd8);border-radius:6px;padding:5px 8px;margin:4px 0;}
+.conctable{width:100%;border-collapse:collapse;font-size:12.5px;}
+.conctable th{position:sticky;top:0;background:var(--surface);text-align:left;color:var(--faint);font-weight:600;font-size:11px;border-bottom:1px solid var(--hairline);padding:4px 6px;}
+.conctable td{border-bottom:1px solid var(--hairline);padding:4px 6px;vertical-align:top;word-break:break-word;}
+.conctable td.cm{color:var(--faint);white-space:nowrap;font-size:11.5px;}
+tbody tr.selected{background:var(--accent-wash);}
+tbody tr.selected td.idx{box-shadow:inset 3px 0 0 var(--accent);}
+@media(max-width:820px){.refpane,.histpane,.termpane{flex-basis:100%;}}
+/* compact header / tabs / buttons (reserve a large work area) */
+.wrap{padding:14px 24px 36px;}
+header.top{margin-bottom:6px;gap:12px;align-items:center;}
+.brand .eyebrow{display:none;}
+.brand h1{font-size:20px;line-height:1.15;margin:0;}
+.brand p{font-size:12px;line-height:1.4;max-width:none;margin:2px 0 0;color:var(--muted);}
+.themebtn{padding:5px 9px;font-size:12px;}
+.filepill{padding:4px 10px;font-size:12px;}
+.vtabs{margin:6px 0 8px;}
+.vtab{padding:5px 13px;font-size:13px;}
+.controls{padding:7px 0;gap:8px;margin-bottom:4px;}
+.count{margin:6px 2px;}
+.seg button{padding:5px 10px;font-size:12px;}
+.chip{padding:4px 9px;font-size:12px;}
+.toggle{font-size:12px;}
+.minibtn{padding:5px 10px;font-size:12px;}
+.expbtn{padding:6px 12px;font-size:12px;}
+.search input{padding:7px 10px 7px 30px;font-size:13px;}
+.segpane{height:46vh;}
+/* Place theme toggle and article name together in the tab row (title removed) */
+.wrap{max-width:none;padding:8px clamp(10px,1.6vw,24px) 8px;height:100%;display:flex;flex-direction:column;min-height:0;}
+#view-work{display:flex;flex-direction:column;min-height:0;flex:1;}
+#view-summary{min-height:0;overflow:auto;}
+body.summaryview #view-summary{flex:1;}
+/* Make the segment table full-width, fixed layout, reserving wide space for English and Japanese */
+#segpane table{table-layout:fixed;width:100%;min-width:720px;}
+#segpane col.c-idx{width:42px;} #segpane col.c-match{width:92px;}
+#segpane col.c-en{width:27%;} #segpane col.c-tm{width:19%;} #segpane col.c-ja{width:46%;} #segpane col.c-conf{width:54px;}
+#segpane td,#segpane th{overflow-wrap:anywhere;}
+.vtabs{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
+.vtabs .filepill{margin-left:auto;}
+.vtabs .vtab{align-self:flex-end;}
+/* Make the search row and buttons even more compact */
+.controls{padding:5px 0;gap:6px;margin-bottom:4px;}
+.search{min-width:150px;}
+.search input{padding:6px 10px 6px 30px;font-size:12.5px;}
+.seg button{padding:4px 9px;font-size:12px;}
+.chip{padding:3px 8px;font-size:11.5px;}
+.toggle{font-size:11.5px;gap:6px;}
+.minibtn{padding:4px 9px;font-size:11.5px;}
+.expbtn{padding:5px 11px;font-size:12px;}
+.themebtn,.filepill{padding:4px 9px;font-size:11.5px;}
+.count{margin:4px 2px;font-size:12px;}
+.segpane{height:46vh;}
+/* ===== Each pane is resizable; the page is responsive:
+   TEP(Segment)Panes can be resized vertically (adjust height with the bottom-right handle; the internal scrollbar shows only when content exceeds the height = only when needed); each Reference pane is resizable,
+   The scrollbar inside a pane is shown when content exceeds the pane size (when needed).
+   Widening a pane makes the whole page follow responsively (vertical scroll at the page’s right edge). ===== */
+body:not(.summaryview){overflow-y:auto;}
+body:not(.summaryview) .wrap{height:auto;min-height:100vh;}
+body:not(.summaryview) #view-work{flex:none;min-height:0;}
+.worklayout{flex:none;min-height:0;overflow:visible;}
+.segpane{height:46vh;min-height:140px;overflow:auto;resize:vertical;}
+.refbox{height:auto;min-height:0;overflow:visible;resize:none;}
+.refpane,.histpane,.termpane{height:220px;min-height:110px;overflow:auto;resize:both;}
+/* The work view’s tab row and action row stay pinned at the top while scrolling (keeping a large work area) */
+body:not(.summaryview) .vtabs{position:sticky;top:0;z-index:6;background:var(--ground);}
+body:not(.summaryview) #view-work .controls{position:sticky;top:38px;z-index:5;background:var(--ground);}
+/* 「280/Move the “280 segments” count to the right end of the action row (same row as last save) */
+.count{margin:0 0 0 auto;}
+/* Page(Browser)hide only the vertical scrollbar: wheel/Scrolling by key is possible. It does not affect the scrollbar inside each pane */
+html,body{scrollbar-width:none;-ms-overflow-style:none;}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;}
+/* Concordance: dropdown of TMs to search (toggle + fixed-position overlay + bottom-fixed “+Add TM”) */
+.concdd{position:relative;display:inline-block;}
+.concdd-toggle{display:inline-flex;align-items:center;gap:6px;}
+.concdd-panel{min-width:240px;max-width:380px;max-height:300px;display:flex;flex-direction:column;
+  background:var(--surface);border:1px solid var(--hairline-strong);border-radius:8px;box-shadow:var(--shadow);z-index:1000;}
+.concdd-list{overflow:auto;padding:6px;display:flex;flex-direction:column;gap:4px;}
+.concdd-list .histhint{padding:4px 2px;}
+.concdd-list .conctm{width:100%;border-radius:6px;}
+.concdd-list .conctm .cn{max-width:none;flex:1;}
+.concdd-foot{position:sticky;bottom:0;border-top:1px solid var(--hairline);background:var(--surface);
+  padding:6px;display:flex;gap:6px;align-items:center;border-radius:0 0 8px 8px;}
+.concdd-foot #concaddsel{flex:1;min-width:0;}
+/* Expand each pane/Collapse toggle (toolbar right end. Collapsed = single header row) */
+.panehd{display:flex;align-items:center;gap:6px;margin:0 0 4px;padding-bottom:2px;font-size:11px;letter-spacing:.05em;}
+.panetoggle{margin-left:auto;flex:0 0 auto;border:1px solid var(--hairline);background:var(--surface);color:var(--muted);
+  border-radius:5px;padding:0 6px;font-size:11px;line-height:1.4;cursor:pointer;}
+.panetoggle:hover{color:var(--ink);border-color:var(--hairline-strong);}
+.seghd{position:sticky;top:0;z-index:3;background:var(--surface);font-size:10px;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--faint);font-weight:600;margin:0 0 2px;padding-bottom:1px;line-height:1.2;}
+.seghd .panetoggle,.seghd .popbtn{padding:0 5px;font-size:10px;line-height:1.25;}
+.seghd .popgroup{gap:3px;}
+.seghd .poplab{font-size:10px;}
+.refpane.collapsed,.segpane.collapsed{height:auto!important;min-height:0!important;resize:none!important;overflow:hidden!important;}
+.refpane.collapsed>*:not(.panehd),.segpane.collapsed>*:not(.panehd){display:none!important;}
+/* Pane pop-out (separate tab/separate window) button + display mode (?view=tep / ?view=ref） */
+.popgroup{display:inline-flex;align-items:center;gap:4px;}
+.poplab{font-size:11px;color:var(--faint);}
+.popbtn{border:1px solid var(--hairline);background:var(--surface);color:var(--muted);border-radius:5px;padding:0 6px;font-size:11px;line-height:1.5;cursor:pointer;}
+.popbtn:hover{color:var(--ink);border-color:var(--hairline-strong);}
+body.kview-tep #refbox{display:none!important;}
+body.kview-tep #segpane{height:calc(100vh - 92px);min-height:200px;}
+body.kview-ref .vtabs,body.kview-ref .controls,body.kview-ref #segpane,body.kview-ref #view-summary{display:none!important;}
+body.kview-ref #refbox{min-height:calc(100vh - 16px);align-content:flex-start;}
+/* TEP pane: Resize each column (drag the header boundary; double-click to reset to default) */
+#segpane thead th{position:sticky;top:var(--seghd-h,26px);z-index:2;background:var(--surface);padding:4px 10px;font-size:10.5px;}
+/* Translation history pane: past English=authoritative, new on the current side/Strikethrough changed words (diff for MT segments) */
+.hsrc .hadd{text-decoration:line-through;color:var(--faint);opacity:.85;}
+/* Spell/grammar check(B): show the check button + ⚠ badge only when ON */
+.spellbtn{display:none;}
+body.spellon .spellbtn{display:inline-flex;}
+.chkbadge{margin-left:4px;color:#c0392b;cursor:help;font-weight:700;}
+/* English real-time grammar (LanguageTool) results panel: bottom of screen, only when SPELL ON */
+#ltbar{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-top:2px solid var(--accent,#2b7a78);box-shadow:0 -4px 16px rgba(0,0,0,.14);padding:6px 12px;max-height:28vh;overflow:auto;font-size:12.5px;}
+#ltbar[hidden]{display:none;}
+#ltbar .lthd{font-weight:600;color:var(--muted);margin-bottom:4px;display:flex;align-items:center;gap:8px;}
+#ltbar .lthd .x{margin-left:auto;cursor:pointer;color:var(--faint);font-weight:700;}
+#ltbar .ltitem{padding:3px 0;border-bottom:1px solid var(--hairline);}
+#ltbar .ltsug{color:var(--reuse,#2e9e6b);font-family:"IBM Plex Mono",monospace;}
+#ltbar .ltnone{color:var(--faint);}
+#segpane thead th .colresizer{position:absolute;top:0;right:-3px;width:7px;height:100%;cursor:col-resize;user-select:none;z-index:3;}
+#segpane thead th .colresizer:hover{background:var(--accent);opacity:.35;}
+</style>
+
+<div class="wrap">
+  <div class="vtabs" id="vtabs">
+    <button class="vtab" id="vt-work" data-v="work" aria-pressed="true" type="button" title="Translation tab: source in the segment table/TM translation/Edit target">Translation</button>
+    <button class="vtab" id="vt-summary" data-v="summary" aria-pressed="false" type="button" title="Summary tab: file/TM/Project info and counts/statistics by category">Summary</button>
+    <span class="filepill"><span class="dot"></span>DomoStats Connector <span class="demoflag">DEMO</span></span>
+    <button class="themebtn" id="winreload" type="button" title="Reload this window">↻ Reload</button>
+    <a class="themebtn" id="winnewtab" href="#" title="Address bar/Bookmark/Open in a tabless, frameless window (app mode) = maximize the work area">⧉ Open frameless</a>
+    <button class="themebtn" id="winsaveclose" type="button" hidden title="Save work and close this tab">Save and close ×</button>
+    <button class="themebtn" id="wintepdone" type="button" hidden title="Write confirmed translations back to the matched source TM, mark this project Done, and close the tab">TEP complete ✓</button>
+    <button class="themebtn" id="themebtn" type="button">◐ Theme toggle</button>
+  </div>
+  <section class="summary" id="view-summary" hidden>
+    <div class="sumgrid">
+      <div class="sumL">
+        <div class="card panel" id="metacard">
+          <h2>File / TM / Project info</h2>
+          <div id="metabody" class="metabody"></div>
+        </div>
+        <div class="card panel">
+          <h2>Category breakdown</h2>
+          <div class="stack" id="stack"></div>
+          <div class="legend" id="legend"></div>
+          <div class="bands" id="bands" style="margin-top:16px;"></div>
+        </div>
+      </div>
+      <div class="sumR">
+        <div class="card tiles" id="tiles"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="view-work">
+  <div class="controls">
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Filter by English/target..." aria-label="Filter the list">
+    </label>
+    <button type="button" class="minibtn" id="findtoggle" title="Find and Replace (Ctrl+F / Ctrl+H): regex, Find all, and target replace in a popup">🔍 Find and Replace</button>
+    <div class="seg" id="catseg" role="group" aria-label="Category filter">
+      <button data-cat="all" aria-pressed="true">All</button>
+      <button data-cat="Reused" aria-pressed="false">Pre-Trans.</button>
+      <button data-cat="Modified" aria-pressed="false">Fix</button>
+      <button data-cat="Added" aria-pressed="false">New</button>
+    </div>
+    <div class="chips" id="bandchips" role="group" aria-label="Match rate band"></div>
+    <label class="toggle" title="Show the source diff (deleted words) with strikethrough"><input type="checkbox" id="deltoggle" checked> Show deletions</label>
+    <label class="toggle" title="Switch to a mode where the target can be edited directly (tag-insert palette and right-click menu enabled)"><input type="checkbox" id="editmode"> Edit mode</label>
+    <label class="toggle" title="Show only edited segments"><input type="checkbox" id="editedonly"> Edited</label>
+    <label class="toggle" title="Show only confirmed segments"><input type="checkbox" id="confirmedonly"> Confirmed</label>
+    <label class="toggle" title="numbers in source and target/Show only “Needs check” rows with mismatched tags"><input type="checkbox" id="qaonly"> Needs check only<span id="qacount" class="qacount"></span></label>
+    <label class="toggle" title="Highlight the relevant part: numeric/Tag mismatch (red, source/both targets) and notapproved(Fuzzy)Changed parts of the row’s source (ins/del) is emphasized. The target’s Fuzzy diff is for reference (word alignment is approximate). Default ON"><input type="checkbox" id="qahl" checked> Diff emphasis</label>
+    <label class="toggle" title="Repetition (auto-propagation): when a segment is confirmed, the same target is automatically filled into other segments with identical source (exact match) (Confirm is manual)"><input type="checkbox" id="autoprop"> Repetition</label>
+    <label class="toggle" title="Spell/grammar check (ON): browser built-in spell check in the target field + Claude check results(⚠)Display. Default OFF. Confidential data is not sent externally (checking is a manual Claude path). The built-in spell check’s ”Advanced/Cloud” and extensions recommended OFF"><input type="checkbox" id="spellchk"> Text check</label>
+    <button class="minibtn" id="ltstart" type="button" title="Start LanguageTool (English grammar check) (run Start-LanguageTool.bat, server mode)" hidden>Start LanguageTool</button>
+    <button class="minibtn" id="confirmview" type="button" title="Batch-confirm the currently shown (post-filter) rows whose target is not empty">Batch-confirm shown</button>
+    <button class="minibtn" id="runmt" type="button" title="Apply the MT shown in the history pane to the translation field" hidden>Run MT</button>
+    <span class="editcount" id="editcount"></span>
+    <span class="confcount" id="confcount"></span>
+    <button class="minibtn" id="undobtn" type="button" title="Undo (undo the last operation, Ctrl+Z)" disabled>↶ Undo</button><button class="minibtn" id="redobtn" type="button" title="Redo (Ctrl+Y / Ctrl+Shift+Z）" disabled>↷ Redo</button>
+    <button class="minibtn" id="savewip" type="button" title="Save in-progress edit/Confirm content (server mode also saves to the server and auto-restores next time it’s opened)">Save in progress</button><span class="savedat" id="savedat" style="font-size:12px;opacity:.7;margin-left:6px"></span>
+<button class="minibtn spellbtn" id="spellexport" type="button" title="Export source EN + current target JA for checking (local, no external send / check with Claude)">Export for checking</button><button class="minibtn spellbtn" id="spellapply" type="button" title="Claude check results(⚠)Apply">Apply results</button>
+<button class="minibtn" id="qabtn" type="button" title="Final check (QA) after TEP ends: unconfirmed/Run untranslated, numeric tags, LanguageTool, and Claude check all at once">✓ Final check</button>
+<button class="expbtn" id="exportxliff" type="button" title="Export XLIFF 1.2 centered on confirmed rows (input for TM write-back)">XLIFF export</button>
+    <div class="count" id="count"></div>
+  </div>
+
+  <div class="frpanel" id="frpanel" hidden role="dialog" aria-label="Find and Replace">
+    <div class="frhd" id="frhd"><span class="frtitle">Find and Replace</span><button type="button" class="frclose" id="frclose" title="Close (Esc)">×</button></div>
+    <div class="frbody">
+      <label class="frrow"><span class="frlab">Search term</span><input id="fq" type="text" placeholder="Word to search (source/TM/scan the target)" aria-label="Search term"></label>
+      <label class="frrow"><span class="frlab">After replacement</span><input id="rep" type="text" placeholder="Target after replacement (with regex ON, back-references like $1 are allowed)" aria-label="Target after replacement"></label>
+      <div class="fropts">
+        <label class="frscope">Target <select id="fscope" title="Target field for search, highlight, count, and prev/next navigation (replace is always the target)"><option value="target">Target (Target)</option><option value="source">Source (Source)</option><option value="both">Both</option></select></label>
+        <label class="frchk" title="Search by regex (e.g.: \d+% / settings|configuration / line-end foo$). OFF is normal substring match"><input type="checkbox" id="rxchk"> Regex</label>
+        <label class="frchk" title="Case-sensitive (distinguish upper/lowercase letters)"><input type="checkbox" id="cschk"> Case-sensitive</label>
+        <span class="frnote">Replace target = target only</span>
+        <span class="findcount" id="findcount"></span>
+      </div>
+      <div class="frbtns">
+        <button type="button" class="minibtn" id="findprev" title="To the previous match (target)">‹ Prev</button>
+        <button type="button" class="minibtn" id="findnext" title="To the next match (target)">Next ›</button>
+        <button type="button" class="minibtn" id="findall" title="Highlight all target matches and go to the first">Find all</button>
+        <button type="button" class="minibtn" id="repone" title="Replace the current match and go to next (target only)">Replace and next</button>
+        <button type="button" class="minibtn" id="repall" title="Replace all targets in the shown segments (check the count before running)">Replace all (shown)</button>
+      </div>
+      <div class="findstat" id="findstat"></div>
+    </div>
+  </div>
+
+  <div class="qapanel" id="qapanel" hidden role="dialog" aria-label="Final check">
+    <div class="qahd" id="qahd"><span class="qatitle">✓ Final check (QA)</span><button type="button" class="frclose" id="qaclose" title="Close (Esc)">×</button></div>
+    <div class="qabody">
+      <div class="qaopts">
+        <label class="qachk"><input type="checkbox" id="qa_unconf" checked> Detect unconfirmed/untranslated <span class="qadesc">(unconfirmed rows / rows with empty target)</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_numtag" checked> Numeric/tag mismatch <span class="qadesc">(numbers between source and target {n} rows that disagree)</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_tags" checked> Reference to an undefined tag <span class="qadesc">(the target has (tags) not in that segment {n} references a tag = stray tag from the existing translation)</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_month" checked> Month name mismatch (English <-> Japanese) <span class="qadesc">(rows where the source English month name and the target’s month (“○Month”) disagree = reuse of a month from a Fuzzy pre-translation, etc.)</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_lt"> English spelling/grammar (LanguageTool) <span class="qadesc">(check all targets locally; requires LT running; no external send)</span></label>
+        <label class="qachk"><input type="checkbox" id="qa_claude"> Japanese/Target/Terms (Claude check) <span class="qadesc">(two stages: export -> Claude check -> apply results)</span></label>
+      </div>
+      <div class="qabtns">
+        <button type="button" class="expbtn" id="qarun">Run</button>
+        <button type="button" class="minibtn" id="qaapply" title="Claude check results(check-done)apply and show ⚠">Apply results (Claude)</button>
+        <span class="findstat" id="qastat"></span>
+      </div>
+      <div class="qaresult" id="qaresult"></div>
+    </div>
+  </div>
+
+  <div class="worklayout">
+  <div class="segpane" id="segpane">
+    <table>
+      <colgroup><col class="c-idx"><col class="c-match"><col class="c-en"><col class="c-tm"><col class="c-ja"><col class="c-conf"></colgroup>
+      <thead><tr>
+        <th>#</th><th>Match</th><th>English (source)</th><th>TM translation (reference)</th><th>Japanese (Pre-translation)</th><th class="confcol"><label class="confalllab" title="Confirm all shown/Unconfirm"><input type="checkbox" id="confall"> Confirm</label></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No matching segments.</div>
+  </div>
+  <div class="refbox cols-2" id="refbox"><!-- Reference box (name hidden): Translation history, Terms, Concordance -->
+    <div class="refctl" id="refctl" title="Switch pane layout (number of columns). Drag headers to reorder; resize each pane individually at its bottom-right">
+      <span>Layout:</span>
+      <button type="button" data-cols="1" title="1 column = 3 rows vertical">1 column</button>
+      <button type="button" data-cols="2" title="2 columns (e.g.: 2 on top + 1 on bottom)">2 columns</button>
+      <button type="button" data-cols="3" title="3 columns = 3 across">3 columns</button>
+    </div>
+    <div class="refpane histpane" id="histpane" data-pane="hist">
+      <h3 class="panehd" draggable="true">Translation history<span class="histsrc" id="histsrc"></span></h3>
+      <div id="histbody"><div class="histhint">Clicking a segment row shows that source’s past translations (with update timestamps, newest first) here.</div></div>
+    </div>
+    <div class="refpane termpane" id="termpane" data-pane="term">
+      <h3 class="panehd" draggable="true">Glossary<span class="histsrc" id="termsrc"></span></h3>
+      <div id="termbody"><div class="termhint">Click a row to show that source’s EN/JA and Glossary (EN/JA editable); a registration form is shown (in server mode). Source/Selecting target text lets you feed it into the registration form.</div></div>
+    </div>
+    <div class="refpane concpane" id="concpane" data-pane="conc">
+      <h3 class="panehd" draggable="true">Concordance search</h3>
+      <div id="concbody"><div class="histhint">(Coming soon) Concordance search results appear here.</div></div>
+    </div>
+  </div><!-- /refbox -->
+  </div><!-- /worklayout -->
+  </div><!-- /view-work -->
+  <div id="ltbar" hidden></div>
+</div>
+
+<script>
+const SEG = [
+  {b:"ICE",cat:"Reused",pct:"100.0",st:"tm",en:[["eq","Refreshing Data"]],tm:"Update data",ja:[["eq","Update data"]],hist:[{ja:"Update data",date:"20261010T090000Z"},{ja:"Data update",date:"20260715T140000Z"},{ja:"Updating data",date:"20260301T100000Z"}]},
+  {b:"100%",cat:"Reused",pct:"100.0",st:"tm",en:[["eq","Get the top five interests for authors."]],tm:"Gets the author’s top 5 interests.",ja:[["eq","Gets the author’s top 5 interests."]]},
+  {b:"ICE",cat:"Reused",pct:"100.0",st:"tm",en:[["eq","You’re on to something."]],tm:"Looks good.",ja:[["eq","Looks good."]]},
+  {b:"95-99%",cat:"Modified",pct:"97.2",st:"tm",en:[["del","Choose"],["add","Select"],["eq"," the card you want to resize."]],tm:"Select the card you want to resize.",ja:[["eq","Select the card you want to resize."]]},
+  {b:"85-94%",cat:"Modified",pct:"88.5",st:"tm",en:[["eq","This connector uses "],["del","OAuth 1.0"],["add","OAuth 2.0"],["eq"," for authentication."]],tm:"This connector uses OAuth 1.0 for authentication.",ja:[["eq","This connector uses OAuth 1.0 for authentication."]],hist:[{ja:"This connector uses OAuth 1.0 for authentication.",date:"20260820T110000Z"},{ja:"This connector uses OAuth 1.0 for authentication.",date:"20260410T093000Z"}]},
+  {b:"75-84%",cat:"Modified",pct:"79.4",st:"tm",en:[["eq","Enter your "],["del","API key"],["add","client ID and secret"],["eq"," to connect."]],tm:"To connect, enter the API key.",ja:[["eq","To connect, enter the API key."]]},
+  {b:"<=74%",cat:"Added",pct:"61.0",st:"mt",en:[["add","Scheduling is now available for advanced connectors on a per-account basis."]],tm:"—",ja:[["eq","Advanced connectors now support account-level scheduling."]]},
+  {b:"<=74%",cat:"Added",pct:"44.8",st:"mt",en:[["add","Boolean filters have been redesigned for clearer logic grouping."]],tm:"—",ja:[["eq","Boolean filters have been redesigned to make logical groups clearer."]]},
+  {b:"100%",cat:"Reused",pct:"100.0",st:"tm",en:[["eq","Icon"]],tm:"Icon",ja:[["eq","Icon"]]},
+  {b:"100%",cat:"Reused",pct:"100.0",st:"tm",en:[["eq","Name"]],tm:"Name",ja:[["eq","Name"]]},
+  {b:"95-99%",cat:"Modified",pct:"96.0",st:"tm",en:[["eq","Get the top "],["del","five"],["add","ten"],["eq"," interests for authors."]],tm:"Gets the author’s top 5 interests.",ja:[["eq","Gets the author’s top 5 interests."]]},
+  {b:"85-94%",cat:"Modified",pct:"90.3",st:"tm",en:[["eq","Hover over the card you’d like to "],["del","move"],["add","resize"],["eq","."]],tm:"Hover the cursor over the card you want to move.",ja:[["eq","Hover the cursor over the card you want to move."]]},
+  {b:"ICE",cat:"Reused",pct:"100.0",st:"tm",en:[["eq","Below is a reference describing each size option:"]],tm:"Below is a reference table describing each size option.",ja:[["eq","Below is a reference table describing each size option."]]},
+  {b:"<=74%",cat:"Added",pct:"58.2",st:"mt",en:[["add","Magic ETL tiles can now be disabled individually without deleting them."]],tm:"—",ja:[["eq","Magic ETL tiles can now be disabled individually without deleting them."]]}
+];
+const META = {"source":{"name":"(Demo).json","path":"(no path, for the demo)"},"output":{"name":"TM-Match-Explorer-(Demo).html","path":"(no path, for the demo)"},"tms":[{"role":"Main TM","name":"Domo University","path":"(demo)"},{"role":"Product TM","name":"Domo Product","path":"(demo)"}],"project":{"name":"(Demo project)","detail":"This is sample information bundled with the template. Real data is the generated work file(Edit screen)is shown in."},"generated":"(Demo)"};  /*__META__*/
+const BANDS=["ICE","100%","95-99%","85-94%","75-84%","<=74%"];
+const CATOF={"ICE":"Reused","100%":"Reused","95-99%":"Modified","85-94%":"Modified","75-84%":"Modified","<=74%":"Added"};
+const CATCLS={Reused:"b-reuse",Modified:"b-modify",Added:"b-new"};
+const CATJA={Reused:"Pre-Trans.",Modified:"Fix",Added:"New"};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function diff(parts){return parts.map(([op,t])=>op==="eq"?esc(t):op==="add"?`<ins>${esc(t)}</ins>`:`<del>${esc(t)}</del>`).join("");}
+function plain(parts){return parts.map(([op,t])=>op==="del"?"":t).join("");}
+// runMT: if false, <=74%(MT)rows are not applied to the translation field and stay in English; MT goes to the history pane. META.runMT (default true)
+// localStorage(dtm-runmt:<ART>) can be overwritten (for the work file’s “Run MT” button).
+let RUNMT = !(typeof META==="object" && META && META.runMT===false);
+// Target of the mt row (mt in history:prioritize the true item, otherwise the target field) = used by “Insert MT” and “Run MT”
+function mtText(i){const s=SEG[i];if(!s)return "";
+  const h=(s.hist||[]).find(x=>x&&x.mt);if(h&&h.ja)return h.ja;
+  return s.st==="mt"?plain(s.ja):"";}
+// Base target (default when not edited): runMT=MT rows not applied (false) stay in English
+function autoJa(i){const s=SEG[i];if(!s)return "";
+  if(!RUNMT && s.st==="mt" && !plain(s.ja))return plain(s.en);
+  return plain(s.ja);}
+// ===== Inline protected tags (placeables): {n} treat as non-editable, movable chips =====
+function tagLabel(t){
+  if(!t)return "";
+  if(/^<br/i.test(t))return "↵";
+  const m=/^<\/?\s*([a-zA-Z0-9]+)/.exec(t);const name=m?m[1].toLowerCase():"tag";
+  const map={strong:"B",b:"B",em:"I",i:"I",span:"s",a:"a",u:"U",div:"d",code:"c",sup:"^",sub:"_",small:"s",mark:"m"};
+  return (/^<\//.test(t)?"/":"")+(map[name]||name);
+}
+function chipHTML(ph,tags){const t=(tags&&tags[ph])||("tag "+ph);
+  return '<span class="tag" data-ph="'+ph+'" contenteditable="false" title="'+esc(t)+'">'+esc(ph)+'</span>';}
+function withChips(htmlStr,tags){return String(htmlStr).replace(/\{(\d+)\}/g,(m,n)=>((tags&&(n in tags))?chipHTML(n,tags):m));}  // defined {n} chip-ify only (stray tags from the existing translation are shown as plain text)
+function paletteHTML(s){const ks=s.tags?Object.keys(s.tags):[];if(!ks.length)return "";
+  ks.sort((a,b)=>a-b);
+  return '<div class="palette"><span class="plab">Insert tag:</span>'+ks.map(n=>'<span class="taginsert" data-ph="'+n+'" title="'+esc(s.tags[n])+'">'+esc(n)+'</span>').join("")+'</div>';}
+function serializeJa(node){let out="";node.childNodes.forEach(c=>{
+  if(c.nodeType===3){out+=c.nodeValue;}
+  else if(c.nodeType===1){
+    if(c.classList&&c.classList.contains("tag")){out+="{"+c.getAttribute("data-ph")+"}";}
+    else if(c.tagName==="BR"){out+="";}
+    else{out+=serializeJa(c);}
+  }});return out;}
+function makeChipEl(ph,tags){const d=document.createElement("div");d.innerHTML=chipHTML(String(ph),tags);return d.firstChild;}
+function saveJaField(field){const i=+field.getAttribute("data-i");const val=serializeJa(field);
+  if(val===autoJa(i))delete edits[i];else edits[i]=val;
+  saveEdits();updateEditedCount();
+  if(i in propagated){delete propagated[i];saveProp();}  // Propagate after manual edit(R)Clear mark
+  if(i in confirms){delete confirms[i];saveConfirms();updateConfirmCount();}
+  const tr=field.closest("tr");if(tr){tr.classList.toggle("edited",i in edits);tr.classList.remove("confirmed");}}
+function insertChipAt(field,ph){const s=SEG[+field.getAttribute("data-i")];field.focus();
+  const sel=window.getSelection();const chip=makeChipEl(ph,s.tags);
+  if(sel&&sel.rangeCount&&field.contains(sel.anchorNode)){const r=sel.getRangeAt(0);r.deleteContents();r.insertNode(chip);r.setStartAfter(chip);r.collapse(true);sel.removeAllRanges();sel.addRange(r);}
+  else{field.appendChild(chip);}
+  saveJaField(field);}
+
+const state={cat:"all",bands:new Set(),q:"",fq:"",frx:false,fcs:false,fscope:"target",editMode:false,editedOnly:false,confirmedOnly:false,qaOnly:false,qahl:true};
+try{if(localStorage.getItem("dtm-fr-rx")==="1")state.frx=true;}catch(e){}
+try{if(localStorage.getItem("dtm-fr-cs")==="1")state.fcs=true;}catch(e){}
+try{var _sc=localStorage.getItem("dtm-fr-scope");if(_sc==="source"||_sc==="both")state.fscope=_sc;}catch(e){}
+try{if(localStorage.getItem("dtm-qahl")==="0")state.qahl=false;}catch(e){}
+const ART=((document.querySelector(".filepill")||{}).textContent||"export").replace("DEMO","").trim();
+const LSKEY="tmx-edits:"+ART;
+const LSKEY_C="tmx-confirms:"+ART;
+const LSKEY_P="tmx-prop:"+ART;
+// If “Run MT” was pressed for this work file, overwrite runMT to true (already applied to the translation field)
+try{if(localStorage.getItem("dtm-runmt:"+ART)==="1")RUNMT=true;}catch(e){}
+// Multiple-instance guard: when the same article is opened in multiple windows, all but the latest are DISABLED=set to true
+// Disable save/edit to prevent mutual overwrite loss (all save paths are DISABLED and no-op).
+let DISABLED=false;
+let edits={};
+try{edits=JSON.parse(localStorage.getItem(LSKEY)||"{}");}catch(e){edits={};}
+function saveEdits(){if(DISABLED)return;try{localStorage.setItem(LSKEY,JSON.stringify(edits));}catch(e){}scheduleAutoSave();}
+function editedCount(){return Object.keys(edits).length;}
+function updateEditedCount(){const el=document.getElementById("editcount");if(el)el.textContent=editedCount()?`Edit ${editedCount()} items`:"";}
+// confirmed segments (TEP sign-off). Only confirmed rows are written back to Live_TM.
+let confirms={};
+try{confirms=JSON.parse(localStorage.getItem(LSKEY_C)||"{}");}catch(e){confirms={};}
+function saveConfirms(){if(DISABLED)return;try{localStorage.setItem(LSKEY_C,JSON.stringify(confirms));}catch(e){}scheduleAutoSave();}
+// Segments where the translation was inserted by auto-propagation (in the Match column "R" display).
+let propagated={};
+try{propagated=JSON.parse(localStorage.getItem(LSKEY_P)||"{}");}catch(e){propagated={};}
+function saveProp(){if(DISABLED)return;try{localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}scheduleAutoSave();}
+// ===== Undo operation/Redo (Undo/Redo）＝ edits/confirms/Snapshot of propagated =====
+// Undo operations one at a time: Confirm, batch Confirm, replace, Repetition propagation, MT apply, target edit (save unit), etc./Redo.
+// Ctrl+Z while the target input field is focused is left to the browser default (character-level).
+var _opU=[], _opR=[];
+function _opSnap(){return JSON.stringify({e:edits,c:confirms,p:propagated});}
+function snapPush(){var s=_opSnap();if(_opU.length&&_opU[_opU.length-1]===s)return;_opU.push(s);if(_opU.length>100)_opU.shift();_opR.length=0;updateUndoBtns();}
+function _opRestore(s){var o;try{o=JSON.parse(s);}catch(e){return;}edits=o.e||{};confirms=o.c||{};propagated=o.p||{};
+  saveEdits();saveConfirms();saveProp();updateEditedCount();updateConfirmCount();try{render();}catch(e){}}
+function undoStep(){if(!_opU.length)return;var cur=_opSnap();_opR.push(cur);_opRestore(_opU.pop());updateUndoBtns();}
+function redoStep(){if(!_opR.length)return;var cur=_opSnap();_opU.push(cur);_opRestore(_opR.pop());updateUndoBtns();}
+function updateUndoBtns(){var u=document.getElementById("undobtn"),r=document.getElementById("redobtn");if(u)u.disabled=!_opU.length;if(r)r.disabled=!_opR.length;}
+(function(){
+  var u=document.getElementById("undobtn"),r=document.getElementById("redobtn");
+  if(u)u.addEventListener("click",undoStep);
+  if(r)r.addEventListener("click",redoStep);
+  updateUndoBtns();
+  // Target-edit “per-operation” snapshot (recorded when the field is focused = before editing)
+  document.addEventListener("focusin",function(e){var f=e.target.closest&&e.target.closest(".jaedit");if(f)snapPush();});
+  document.addEventListener("keydown",function(e){
+    if(!(e.ctrlKey||e.metaKey))return;
+    if(DISABLED)return;
+    var ae=document.activeElement,tag=ae?((ae.tagName||"").toLowerCase()):"";
+    if(ae&&(tag==="input"||tag==="textarea"||tag==="select"||ae.isContentEditable))return; // Leave the edit field to standard undo
+    var k=(e.key||"").toLowerCase();
+    if(k==="z"&&!e.shiftKey){e.preventDefault();undoStep();}
+    else if(k==="y"||(k==="z"&&e.shiftKey)){e.preventDefault();redoStep();}
+  });
+})();
+// Auto-save of work (debounced save to server on each edit/Confirm; server mode only)
+var _autoT=null;
+function scheduleAutoSave(){
+  if(DISABLED)return;
+  if(!(window.__KT&&window.__KT.served))return;
+  if(_autoT)clearTimeout(_autoT);
+  _autoT=setTimeout(function(){_autoT=null;
+    apiT("/api/save-edits",{method:"POST",body:JSON.stringify({art:ART,edits:edits,confirms:confirms,propagated:propagated})})
+      .then(function(d){var t=document.getElementById("savedat");if(!t)return;if(d&&d.ok){setSaved("Auto-save",d.savedAt||_full());}else{t.textContent="Auto-save failed (saved locally)";t.title="";}})
+      .catch(function(){});
+  },1500);
+}
+function confirmedCount(){return Object.keys(confirms).length;}
+function updateConfirmCount(){const el=document.getElementById("confcount");if(el)el.textContent=confirmedCount()?`Confirm ${confirmedCount()} items`:"";}
+function jaValue(i){return (i in edits)?edits[i]:autoJa(i);}
+
+// ===== QA: numbers in source and target/Detect rows with mismatched tags as “⚠ Needs check” (non-blocking suspicion)=====
+function _nums(s){
+  s=(s||"").replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/．/g,".");
+  return (s.match(/[0-9]+(?:[.,][0-9]+)?/g)||[]);
+}
+function _bag(arr){var m={};arr.forEach(function(x){m[x]=(m[x]||0)+1;});return m;}
+function _bagEq(a,b){var ka=Object.keys(a);if(ka.length!==Object.keys(b).length)return false;
+  for(var i=0;i<ka.length;i++){if(a[ka[i]]!==b[ka[i]])return false;}return true;}
+function _tags(s){return (String(s).match(/\{\d+\}/g)||[]);}
+function qaFlag(i){var s=SEG[i];if(!s)return false;
+  var src=plain(s.en), tgt=(jaValue(i)||"");
+  if(!tgt.trim())return false;
+  if(!_bagEq(_bag(_nums(src)),_bag(_nums(tgt))))return true;          // Numeric mismatch
+  var st=_tags(src),tt={};_tags(tgt).forEach(function(x){tt[x]=1;});  // Missing tag
+  for(var j=0;j<st.length;j++){if(!tt[st[j]])return true;}
+  return false;
+}
+function qaCount(){var n=0;for(var i=0;i<SEG.length;i++){if(qaFlag(i))n++;}return n;}
+
+// ===== Diff emphasis (#qahl）: Safely into text nodes of the rendered DOM <mark> Insert =====
+// Chip(.tag), existing mark, edit field(.jaedit) exclude the inside so HTML isn’t broken.
+function _normNum(s){return String(s).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/．/g,".");}
+function _markTokens(el,re,cls,test){
+  if(!el)return;
+  var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(!n.nodeValue)return NodeFilter.FILTER_REJECT;
+    var p=n.parentNode;while(p&&p!==el){if(p.classList&&(p.classList.contains("tag")||p.classList.contains("jaedit"))||p.nodeName==="MARK")return NodeFilter.FILTER_REJECT;p=p.parentNode;}
+    return NodeFilter.FILTER_ACCEPT;}});
+  var tns=[],node;while(node=walker.nextNode())tns.push(node);
+  tns.forEach(function(tn){
+    var txt=tn.nodeValue;re.lastIndex=0;var m,last=0,found=false,frag=document.createDocumentFragment();
+    while((m=re.exec(txt))){
+      if(!test(m[0])){if(m[0].length===0)re.lastIndex++;continue;}
+      found=true;
+      if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      var mk=document.createElement("mark");mk.className=cls;mk.textContent=m[0];frag.appendChild(mk);
+      last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;}
+    if(found){if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));tn.parentNode.replaceChild(frag,tn);}});
+}
+function _markNums(el,offSet){_markTokens(el,/[0-9０-９]+(?:[.,．][0-9０-９]+)?/g,"hl-mismatch",function(t){return offSet[_normNum(t)]===1;});}
+function _markChip(cell,ph){if(!cell)return;var ns=cell.querySelectorAll('.tag[data-ph="'+ph+'"]');Array.prototype.forEach.call(ns,function(c){c.classList.add("hl-mismatch-chip");});}
+// JA-side Fuzzy (best effort): Matched source TM(tm)and current target(cur)emphasize the central diff between the common prefix and suffix.
+// Assumes no chips and a single text node (otherwise skipped for safety).
+function _lcp(a,b){var i=0,n=Math.min(a.length,b.length);while(i<n&&a[i]===b[i])i++;return i;}
+function _lcsuf(a,b,max){var i=0,n=Math.min(a.length,b.length,max);while(i<n&&a[a.length-1-i]===b[b.length-1-i])i++;return i;}
+function _markJaFuzzy(cell,tm,cur){
+  if(!cell||!cur||cur===tm)return;
+  var p=_lcp(cur,tm),q=_lcsuf(cur,tm,Math.min(cur.length,tm.length)-p),s0=p,e0=cur.length-q;
+  if(e0<=s0)return;
+  var tn=null,walker=document.createTreeWalker(cell,NodeFilter.SHOW_TEXT,null);
+  tn=walker.nextNode();if(!tn)return;
+  var txt=tn.nodeValue||"";if(txt.length<e0||txt.slice(s0,e0)!==cur.slice(s0,e0))return;
+  var frag=document.createDocumentFragment();
+  if(s0>0)frag.appendChild(document.createTextNode(txt.slice(0,s0)));
+  var mk=document.createElement("mark");mk.className="hl-fuzzy";mk.textContent=txt.slice(s0,e0);frag.appendChild(mk);
+  if(e0<txt.length)frag.appendChild(document.createTextNode(txt.slice(e0)));
+  tn.parentNode.replaceChild(frag,tn);
+}
+function highlightQA(){
+  if(!state.qahl)return;
+  var rows=document.getElementById("rows");if(!rows)return;
+  Array.prototype.forEach.call(rows.querySelectorAll("tr"),function(tr){
+    var idx=+tr.getAttribute("data-i");var s=SEG[idx];if(!s)return;
+    var enCell=tr.querySelector("td.en"),jaCell=tr.querySelector("td.ja");
+    var jaOK=jaCell&&!state.editMode;                       // Don’t touch the target field in edit mode
+    // A: Numeric/tag mismatch (only the mismatched tokens in qaFlag rows)
+    if(qaFlag(idx)){
+      var src=plain(s.en),tgt=(jaValue(idx)||"");
+      var be=_bag(_nums(src)),bt=_bag(_nums(tgt)),off={};
+      Object.keys(be).forEach(function(k){if(be[k]!==(bt[k]||0))off[k]=1;});
+      Object.keys(bt).forEach(function(k){if(bt[k]!==(be[k]||0))off[k]=1;});
+      if(Object.keys(off).length){_markNums(enCell,off);if(jaOK)_markNums(jaCell,off);}
+      var sset={},tset={};_tags(src).forEach(function(x){sset[x]=1;});_tags(tgt).forEach(function(x){tset[x]=1;});
+      Object.keys(sset).forEach(function(x){if(!tset[x])_markChip(enCell,x.replace(/[{}]/g,""));});
+      Object.keys(tset).forEach(function(x){if(!sset[x]&&jaOK)_markChip(jaCell,x.replace(/[{}]/g,""));});
+    }
+    // B(JA): notapproved(Fuzzy)In the row’s target, emphasize changes from the matched source TM (only when no chips and not editing)
+    if(tr.classList.contains("naflag")&&jaOK){
+      var tm=(s.tm||"").trim();
+      if(tm&&tm!=="—"&&!jaCell.querySelector(".tag"))_markJaFuzzy(jaCell,tm,(jaValue(idx)||""));
+    }
+    // B(EN)=CSS（#rows.qahl-on tr.naflag td.en ins/del）
+  });
+}
+
+// ===== Auto-propagation: On Confirm, fill the translation into other segments with identical source (exact match) =====
+// Default ON. localStorage(dtm-autoprop) kept (server-synced via the uistate shim = retained even in another browser).
+let AUTOPROP=true;
+try{if(localStorage.getItem("dtm-autoprop")==="0")AUTOPROP=false;}catch(e){}
+// Spell/grammar check display toggle (default OFF = avoid sending confidential data externally; kept in localStorage).
+// when ON (A)Enable the browser’s built-in spell check in the target field +(B)Claude check results(⚠)display.
+let SPELL=false;
+try{if(localStorage.getItem("dtm-spellcheck")==="1")SPELL=true;}catch(e){}
+function _propNotify(msg){
+  try{ if(window.parent&&window.parent!==window&&typeof window.parent.toast==="function"){window.parent.toast(msg);return;} }catch(e){}
+  var t=document.getElementById("savedat");if(t){t.textContent=msg;t.title="";}
+}
+function propagateFromConfirm(i){
+  if(!AUTOPROP)return;
+  if(!SEG[i])return;
+  var src=plain(SEG[i].en), target=(jaValue(i)||"").trim();
+  if(!target)return;
+  var fill=[], conflict=[];
+  for(var j=0;j<SEG.length;j++){
+    if(j===i||!SEG[j])continue;
+    if(plain(SEG[j].en)!==src)continue;              // Exact match only (including tags)
+    if((jaValue(j)||"").trim()===target)continue;    // Already the same = do nothing
+    if(!(j in edits)&&!(j in confirms))fill.push(j);  // Unedited, unconfirmed = fill
+    else conflict.push(j);                            // Different existing translation = conflict
+  }
+  if(!fill.length&&!conflict.length)return;
+  var overwrite=false;
+  if(conflict.length){
+    overwrite=window.confirm("Different existing translations for the same source "+conflict.length+" items exist. Overwrite these too? (Cancel to keep)");
+  }
+  var changed=0;
+  fill.forEach(function(j){edits[j]=target;propagated[j]=1;changed++;});        // Propagation affects only the target (Confirm is manual); R in the Match column
+  if(overwrite)conflict.forEach(function(j){edits[j]=target;propagated[j]=1;changed++;});
+  if(changed){
+    saveEdits();saveProp();updateEditedCount();render();
+    _propNotify("Identical source "+changed+" Propagated the translation to items (confirm each yourself)");
+  }
+}
+
+function computeSummary(){
+  const total=SEG.length;
+  const byCat={Reused:0,Modified:0,Added:0};
+  const byBand={};BANDS.forEach(b=>byBand[b]=0);
+  SEG.forEach(s=>{byCat[s.cat]++;byBand[s.b]++;});
+  const lev=byCat.Reused, reusable=byCat.Reused+byCat.Modified;
+  const tiles=[
+    {k:"Segments",v:total,s:"Total segments",cls:""},
+    {k:"Leverage",v:Math.round(lev/total*100)+"%",s:"ICE + 100%",cls:"accent"},
+    {k:"Reusable",v:Math.round(reusable/total*100)+"%",s:">=75% as Pre-Trans.",cls:"reuse"},
+    {k:"MT",v:byCat.Added,s:"AI Pre-translation (≤74%)",cls:"new"}
+  ];
+  document.getElementById("tiles").innerHTML=tiles.map(t=>
+    `<div class="tile ${t.cls}"><div class="k">${t.k}</div><div class="v">${t.v}</div><div class="s">${t.s}</div></div>`).join("");
+  const pct=c=>byCat[c]/total*100;
+  document.getElementById("stack").innerHTML=
+    `<span class="s-reuse" style="width:${pct("Reused")}%" title="Pre-Trans."></span>`+
+    `<span class="s-modify" style="width:${pct("Modified")}%" title="Fix"></span>`+
+    `<span class="s-new" style="width:${pct("Added")}%" title="New"></span>`;
+  document.getElementById("legend").innerHTML=[
+    ["--reuse","Pre-Trans.",byCat.Reused],["--modify","Fix",byCat.Modified],["--new","New",byCat.Added]
+  ].map(([v,n,c])=>`<span class="li"><span class="sw" style="background:var(${v})"></span>${n} <span class="mono">${c}</span></span>`).join("");
+  const max=Math.max(...BANDS.map(b=>byBand[b]),1);
+  document.getElementById("bands").innerHTML=BANDS.map(b=>{
+    const c=CATCLS[CATOF[b]].replace("b-","--").replace("reuse","reuse").replace("modify","modify").replace("new","new");
+    return `<div class="band"><span class="nm mono">${b}</span><span class="bar" style="width:${byBand[b]/max*100}%;background:var(${c})"></span><span class="ct mono">${byBand[b]}</span></div>`;
+  }).join("");
+}
+
+function renderChips(){
+  document.getElementById("bandchips").innerHTML=BANDS.map(b=>
+    `<button class="chip" data-band="${b}" aria-pressed="false">${b}</button>`).join("");
+}
+
+/* ===== Find and Replace (Excel-style popup #frpanel） =====
+   - action row’s #q is only for “filtering the list (plain substring match).” Regex/Find all/Replace
+     Handled by the popup (search term=#fq / After replacement=#rep）。passFilter()= common filtering.
+   - highlight/Count/Nav/Replace targets matches in the target (td.ja). Scanning text nodes, chips({n})/
+     Edit field(.jaedit)don’t break. Replace {n} protect, and skip if the tag set changes. */
+let _findErr=false;
+function reEsc(s){return String(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");}
+function findRe(){
+  const inp=document.getElementById("fq");
+  if(!state.fq){_findErr=false;if(inp)inp.classList.remove("bad");return null;}
+  const flags=state.fcs?"g":"gi";
+  try{const re=state.frx?new RegExp(state.fq,flags):new RegExp(reEsc(state.fq),flags);
+    _findErr=false;if(inp)inp.classList.remove("bad");return re;}
+  catch(e){_findErr=true;if(inp)inp.classList.add("bad");return null;}
+}
+function passFilter(s,idx){
+  if(state.cat!=="all"&&s.cat!==state.cat)return false;
+  if(state.bands.size&&!state.bands.has(s.b))return false;
+  if(state.editedOnly&&!(idx in edits))return false;
+  if(state.confirmedOnly&&!(idx in confirms))return false;
+  if(state.qaOnly&&!qaFlag(idx))return false;
+  if(state.q){const q=state.q.toLowerCase();
+    if(!(plain(s.en)+" "+s.tm+" "+plain(s.ja)).toLowerCase().includes(q))return false;}
+  return true;
+}
+function fstat(t){const e=document.getElementById("findstat");if(e)e.textContent=t||"";}
+// Search scope (target/Source/both). Switch the target field for highlighting, counts, and prev/next navigation. Replace is always the target(Target)。
+function scopeFields(){return state.fscope==="source"?["en"]:state.fscope==="both"?["en","ja"]:["ja"];}
+function scopeCellSel(){return state.fscope==="source"?"td.en":state.fscope==="both"?"td.en, td.ja":"td.ja";}
+function fieldText(i,f){return f==="en"?plain(SEG[i].en):jaValue(i);}
+function countMatches(re){
+  if(!re||!state.fq||_findErr)return {occ:0,seg:0};
+  let occ=0;const segset={};const fs=scopeFields();
+  visibleIndices().forEach(function(i){fs.forEach(function(f){
+    const rc=new RegExp(re.source,re.flags);const t=fieldText(i,f);let m,c=0;
+    while((m=rc.exec(t))){c++;if(m[0].length===0)rc.lastIndex++;}
+    if(c){occ+=c;segset[i]=1;}});});
+  return {occ:occ,seg:Object.keys(segset).length};
+}
+function updateFindUI(re){
+  const fc=document.getElementById("findcount");if(!fc)return;
+  if(!state.fq){fc.textContent="";return;}
+  if(_findErr){fc.textContent="The regex is invalid";return;}
+  const c=countMatches(re);
+  fc.textContent=c.occ?(c.occ+" items / "+c.seg+" Segment"):"No match";
+}
+function hiliteTextNodes(el,re){
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(!n.nodeValue)return NodeFilter.FILTER_REJECT;
+    let p=n.parentNode;while(p&&p!==el){if(p.classList&&(p.classList.contains("tag")||p.nodeName==="MARK"))return NodeFilter.FILTER_REJECT;p=p.parentNode;}
+    return NodeFilter.FILTER_ACCEPT;}});
+  const tns=[];let node;while(node=walker.nextNode())tns.push(node);
+  tns.forEach(function(tn){
+    const txt=tn.nodeValue;re.lastIndex=0;let m,last=0,found=false;const frag=document.createDocumentFragment();
+    while((m=re.exec(txt))){found=true;
+      if(m.index>last)frag.appendChild(document.createTextNode(txt.slice(last,m.index)));
+      const mk=document.createElement("mark");mk.className="mark";mk.textContent=m[0];frag.appendChild(mk);
+      last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;}
+    if(found){if(last<txt.length)frag.appendChild(document.createTextNode(txt.slice(last)));tn.parentNode.replaceChild(frag,tn);}});
+}
+function highlightVisible(re){
+  const rows=document.getElementById("rows");if(!rows||!re||!state.fq||_findErr)return;
+  rows.querySelectorAll(scopeCellSel()).forEach(function(td){
+    var fe=td.querySelector(".jaedit");          // In edit mode, highlight only inside that div of the target field
+    if(fe){ if(document.activeElement===fe)return;  // While typing (focused), excluded to protect the caret
+            hiliteTextNodes(fe,new RegExp(re.source,re.flags)); }
+    else  { hiliteTextNodes(td,new RegExp(re.source,re.flags)); }
+  });
+}
+let _matchPos=-1;
+function jaMarks(){var sel=scopeCellSel().split(",").map(function(s){return "#rows "+s.trim()+" mark";}).join(", ");
+  return Array.prototype.slice.call(document.querySelectorAll(sel));}
+function setCur(k){const ms=jaMarks();ms.forEach(function(m){m.className="mark";});
+  if(!ms.length){_matchPos=-1;fstat("No match");return;}
+  k=((k%ms.length)+ms.length)%ms.length;_matchPos=k;ms[k].className="mark-cur";
+  try{ms[k].scrollIntoView({block:"center",behavior:"smooth"});}catch(e){}
+  fstat((k+1)+" / "+ms.length+" items");}
+function findNext(){if(!jaMarks().length){fstat("No match");return;}setCur(_matchPos+1);}
+function findPrev(){if(!jaMarks().length){fstat("No match");return;}setCur(_matchPos-1);}
+function findAll(){if(!jaMarks().length){fstat("No match");return;}_matchPos=-1;setCur(0);}
+function repStr(){const v=(document.getElementById("rep")||{}).value||"";return state.frx?v:v.replace(/\$/g,"$$$$");}
+function tagsSig(s){return (String(s).match(/\{\d+\}/g)||[]).join("\u0001");}
+function replaceOne(){
+  const re=findRe();if(!re||_findErr){alert("The search term (regex) is invalid.");return;}
+  const rep=repStr();const ids=visibleIndices();let target=-1;
+  const cm=document.querySelector("#rows mark.mark-cur")||document.querySelector("#rows td.ja mark.mark");
+  if(cm){const tr=cm.closest("tr");if(tr)target=+tr.getAttribute("data-i");}
+  if(target<0){for(let k=0;k<ids.length;k++){const rc=new RegExp(re.source,re.flags);if(rc.test(jaValue(ids[k]))){target=ids[k];break;}}}
+  if(target<0){fstat("No match in target");return;}
+  const t=jaValue(target);const next=t.replace(new RegExp(re.source,state.fcs?"":"i"),rep);  // Only the first occurrence
+  if(tagsSig(next)!==tagsSig(t)){fstat("Skipped because it affects a tag");findNext();return;}
+  if(next!==t){ snapPush(); if(next===autoJa(target))delete edits[target];else edits[target]=next;
+    if(target in propagated)delete propagated[target];
+    if(target in confirms)delete confirms[target];
+    saveEdits();saveProp();saveConfirms();updateEditedCount();updateConfirmCount();render();}
+  findNext();
+}
+function replaceAllVisible(){
+  const re=findRe();if(!re||_findErr){alert("The search term (regex) is invalid.");return;}
+  const rep=repStr();const ids=visibleIndices();
+  let totOcc=0,totSeg=0;
+  ids.forEach(function(i){const rc=new RegExp(re.source,re.flags);const t=jaValue(i);let m,c=0;while((m=rc.exec(t))){c++;if(m[0].length===0)rc.lastIndex++;}if(c){totOcc+=c;totSeg++;}});
+  if(!totOcc){fstat("No match in target");return;}
+  if(!window.confirm("among shown "+totSeg+" Segments, total "+totOcc+" locations will be replaced. Are you sure?\n (confirmed items are automatically unconfirmed and must be re-confirmed)"))return;
+  snapPush();
+  let occ=0,seg=0,skip=0;
+  ids.forEach(function(i){const cur=jaValue(i);
+    const rc=new RegExp(re.source,re.flags);let m,c=0;while((m=rc.exec(cur))){c++;if(m[0].length===0)rc.lastIndex++;}
+    if(!c)return;
+    const next=cur.replace(new RegExp(re.source,re.flags),rep);
+    if(tagsSig(next)!==tagsSig(cur)){skip++;return;}
+    if(next===cur)return;
+    if(next===autoJa(i))delete edits[i];else edits[i]=next;
+    if(i in propagated)delete propagated[i];
+    if(i in confirms)delete confirms[i];
+    occ+=c;seg++;});
+  saveEdits();saveProp();saveConfirms();updateEditedCount();updateConfirmCount();render();
+  fstat("Replace "+occ+" occurrences / "+seg+" Segment"+(skip?(", skip "+skip+"(tag protection)"):""));
+}
+
+function syncScopeUI(){
+  const src=(state.fscope==="source");  // Replace is unavailable while searching source (replace is target only)
+  ["rep","repone","repall"].forEach(function(id){var el=document.getElementById(id);if(el)el.disabled=src;});
+  const sel=document.getElementById("fscope");if(sel)sel.value=state.fscope;
+}
+function render(){
+  const rows=document.getElementById("rows");
+  const list=SEG.filter((s,idx)=>passFilter(s,idx));
+  document.getElementById("count").textContent=`${list.length} / ${SEG.length} Segment`;
+  document.getElementById("empty").hidden=list.length>0;
+  (function(){var qc=document.getElementById("qacount");if(qc){var n=qaCount();qc.textContent=n?(" "+n):"";}})();
+  rows.innerHTML=list.map(s=>{
+    const cls=CATCLS[s.cat];
+    const idx=SEG.indexOf(s);
+    const edited=(idx in edits);
+    const confirmed=(idx in confirms);
+    const jaCur=edited?edits[idx]:autoJa(idx);
+    const jaView=edited?withChips(esc(jaCur),s.tags)
+      :(plain(s.ja)?withChips(diff(s.ja),s.tags)
+        :((s.st==="mt"&&!RUNMT&&plain(s.en))?withChips(esc(plain(s.en)),s.tags)
+          :'<span class="japlaceholder">(MT not applied)</span>'));
+    const jaCell=state.editMode
+      ? `<td class="ja">${paletteHTML(s)}<div class="jaedit" contenteditable="${DISABLED?'false':'true'}" spellcheck="${SPELL?'true':'false'}" data-i="${idx}">${withChips(esc(jaCur),s.tags)}</div></td>`
+      : `<td class="ja${edited?' isedited':''}${confirmed?' isconfirmed':''}">${jaView}</td>`;
+    const sttag=s.st==="mt"?'<span class="sttag st-mt">MT</span>':'<span class="sttag st-tm">TM</span>';
+    const statustag=(s.status==="notapproved"&&!confirmed)?'<span class="sttag st-unapp" title="notapproved (low confidence, from XTM). Confirming makes it approved(approved)treated as such and the badge disappears">notapproved</span>':'';
+    const qatag=qaFlag(idx)?'<span class="sttag qa-warn" title="Numbers or tags do not match between source and target (needs check)">⚠ Needs check</span>':'';
+    const hasTgt=!!jaCur.trim();
+    const confCell=`<td class="confcol"><input type="checkbox" class="confbox" data-i="${idx}" ${confirmed?'checked':''} ${hasTgt?'':'disabled'} title="${hasTgt?'TEP Confirm (subject to write-back to Live_TM)':'Cannot confirm because the target is empty'}"></td>`;
+    return `<tr data-i="${idx}" class="${edited?'edited ':''}${confirmed?'confirmed':''}${(s.status==="notapproved"&&!confirmed)?' naflag':''}">
+      <td class="idx">${idx+1}</td>
+      <td class="matchcell">${(idx in propagated)?`<span class="bandtag b-rep" title="Repetition (auto-propagation: automatic propagation from identical source)">R</span>`:`<span class="bandtag ${cls}">${s.b}</span><span class="pct">${s.pct}%</span><span class="cat">${CATJA[s.cat]}</span>`}${sttag}${statustag}${qatag}</td>
+      <td class="en">${withChips(diff(s.en),s.tags)}</td>
+      <td class="tm">${withChips(esc(s.tm),s.tags)}</td>
+      ${jaCell}
+      ${confCell}
+    </tr>`;
+  }).join("");
+  if(typeof syncConfAll==="function")syncConfAll();
+  if(typeof syncRunMtBtn==="function")syncRunMtBtn();
+  rows.classList.toggle("qahl-on",!!state.qahl);
+  try{highlightQA();}catch(e){}
+  try{const _sr=findRe();highlightVisible(_sr);updateFindUI(_sr);}catch(e){}
+}
+
+// events
+document.getElementById("catseg").addEventListener("click",e=>{
+  const btn=e.target.closest("button");if(!btn)return;
+  state.cat=btn.dataset.cat;
+  [...e.currentTarget.children].forEach(b=>b.setAttribute("aria-pressed",b===btn));
+  render();
+});
+document.getElementById("bandchips").addEventListener("click",e=>{
+  const btn=e.target.closest("button");if(!btn)return;
+  const b=btn.dataset.band, on=btn.getAttribute("aria-pressed")==="true";
+  btn.setAttribute("aria-pressed",String(!on));
+  if(on)state.bands.delete(b);else state.bands.add(b);
+  render();
+});
+document.getElementById("q").addEventListener("input",e=>{state.q=e.target.value;render();});
+// Find and Replace popup (#wiring of frpanel)
+(function(){
+  var panel=document.getElementById("frpanel");if(!panel)return;
+  function openPanel(focusRep){panel.hidden=false;try{syncScopeUI();}catch(e){}
+    var t=document.getElementById(focusRep?"rep":"fq");if(t){t.focus();if(t.select)t.select();}}
+  function closePanel(){panel.hidden=true;}
+  function tog(chkId,key,prop){
+    var b=document.getElementById(chkId);if(!b)return;
+    b.checked=!!state[prop];
+    b.addEventListener("change",function(){state[prop]=b.checked;
+      try{localStorage.setItem(key,state[prop]?"1":"0");}catch(e){}
+      render();});
+  }
+  tog("rxchk","dtm-fr-rx","frx");
+  tog("cschk","dtm-fr-cs","fcs");
+  var scp=document.getElementById("fscope");
+  if(scp){scp.value=state.fscope;scp.addEventListener("change",function(){state.fscope=scp.value;
+    try{localStorage.setItem("dtm-fr-scope",state.fscope);}catch(e){}
+    syncScopeUI();render();});}
+  var ft=document.getElementById("findtoggle");
+  if(ft)ft.addEventListener("click",function(){panel.hidden?openPanel(false):closePanel();});
+  var fc=document.getElementById("frclose");if(fc)fc.addEventListener("click",closePanel);
+  var fq=document.getElementById("fq");
+  if(fq){fq.addEventListener("input",function(e){state.fq=e.target.value;render();});
+    fq.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();if(e.shiftKey)findPrev();else findNext();}});}
+  var rep=document.getElementById("rep");
+  if(rep)rep.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();replaceOne();}});
+  var map={findprev:findPrev,findnext:findNext,findall:findAll,repone:replaceOne,repall:replaceAllVisible};
+  Object.keys(map).forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener("click",map[id]);});
+  // Ctrl+F=Open search / Ctrl+H=Open Replace (focus after replacing) / Esc=Close
+  document.addEventListener("keydown",function(e){
+    if((e.ctrlKey||e.metaKey)&&(e.key==="f"||e.key==="F")){e.preventDefault();openPanel(false);}
+    else if((e.ctrlKey||e.metaKey)&&(e.key==="h"||e.key==="H")){e.preventDefault();openPanel(true);}
+    else if(e.key==="Escape"&&!panel.hidden){closePanel();}
+  });
+  // Move by dragging the header
+  var hd=document.getElementById("frhd");
+  if(hd){var drag=false,dx=0,dy=0;
+    hd.addEventListener("mousedown",function(e){if(e.target&&e.target.id==="frclose")return;
+      var r=panel.getBoundingClientRect();drag=true;dx=e.clientX-r.left;dy=e.clientY-r.top;
+      panel.style.right="auto";panel.style.left=r.left+"px";panel.style.top=r.top+"px";e.preventDefault();});
+    document.addEventListener("mousemove",function(e){if(!drag)return;
+      var x=Math.max(0,Math.min(window.innerWidth-40,e.clientX-dx));
+      var y=Math.max(0,Math.min(window.innerHeight-40,e.clientY-dy));
+      panel.style.left=x+"px";panel.style.top=y+"px";});
+    document.addEventListener("mouseup",function(){drag=false;});}
+})();
+document.getElementById("deltoggle").addEventListener("change",e=>{
+  document.body.classList.toggle("hide-del",!e.target.checked);
+});
+document.getElementById("themebtn").addEventListener("click",()=>{
+  const cur=document.documentElement.getAttribute("data-theme");
+  const mql=window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark=cur?cur==="dark":mql;
+  document.documentElement.setAttribute("data-theme",isDark?"light":"dark");
+});
+
+document.getElementById("editmode").addEventListener("change",e=>{state.editMode=e.target.checked;document.body.classList.toggle("editing",state.editMode);render();});
+document.getElementById("editedonly").addEventListener("change",e=>{state.editedOnly=e.target.checked;render();});
+document.getElementById("confirmedonly").addEventListener("change",e=>{state.confirmedOnly=e.target.checked;render();});
+document.getElementById("qaonly").addEventListener("change",e=>{state.qaOnly=e.target.checked;render();});
+(function(){var b=document.getElementById("qahl");if(!b)return;b.checked=!!state.qahl;
+  b.addEventListener("change",function(){state.qahl=b.checked;try{localStorage.setItem("dtm-qahl",b.checked?"1":"0");}catch(e){}render();});})();
+// Editing the target field (contenteditable) -> {n} save including
+document.getElementById("rows").addEventListener("input",e=>{
+  const field=e.target.closest(".jaedit");if(!field)return;
+  saveJaField(field);
+});
+// Clicking the tag-insert palette -> insert a chip at the caret position in the corresponding target field
+document.getElementById("rows").addEventListener("click",e=>{
+  const ins=e.target.closest(".taginsert");if(!ins)return;
+  const td=ins.closest("td");const field=td&&td.querySelector(".jaedit");
+  if(field)insertChipAt(field, ins.getAttribute("data-ph"));
+});
+// confirm checkbox toggle (works in view and edit mode)
+document.getElementById("rows").addEventListener("change",e=>{
+  const cb=e.target.closest(".confbox");if(!cb)return;
+  snapPush();
+  const i=+cb.dataset.i;
+  const justConfirmed=cb.checked&&jaValue(i).trim();
+  if(justConfirmed)confirms[i]=1;else delete confirms[i];
+  saveConfirms();updateConfirmCount();
+  cb.closest("tr").classList.toggle("confirmed",i in confirms);
+  if(justConfirmed)propagateFromConfirm(i);   // Auto-propagate to identical source (only on Confirm)
+});
+// Auto-propagation toggle (default ON; kept in localStorage)
+(function(){var a=document.getElementById("autoprop");if(!a)return;
+  a.checked=AUTOPROP;
+  a.addEventListener("change",function(){AUTOPROP=a.checked;
+    try{localStorage.setItem("dtm-autoprop",AUTOPROP?"1":"0");}catch(e){}});
+})();
+// Spell/grammar check toggle (default OFF; kept in localStorage)
+(function(){var s=document.getElementById("spellchk");if(!s)return;
+  s.checked=SPELL; document.body.classList.toggle("spellon",SPELL);
+  s.addEventListener("change",function(){SPELL=s.checked;
+    try{localStorage.setItem("dtm-spellcheck",SPELL?"1":"0");}catch(e){}
+    document.body.classList.toggle("spellon",SPELL);
+    document.querySelectorAll(".jaedit").forEach(function(el){el.setAttribute("spellcheck",SPELL?"true":"false");});
+    if(!SPELL){var _lb=document.getElementById("ltbar");if(_lb){_lb.hidden=true;_lb.innerHTML="";}}
+    try{paintChecks();}catch(e){}
+  });
+})();
+// English real-time grammar (LanguageTool,/api/lt proxy): Debounce the edit field -> show issues in the bottom panel. LT output is esc’d()。
+(function(){
+  var bar=document.getElementById("ltbar"); if(!bar)return;
+  var t=null;
+  function ltText(f){ var s; try{ s=(typeof serializeJa==="function")?serializeJa(f):(f.textContent||""); }catch(e){ s=f.textContent||""; }
+    return String(s).replace(/\{\d+\}/g," ").replace(/\s+/g," ").trim(); }
+  function hide(){ bar.hidden=true; bar.innerHTML=""; }
+  function run(f){
+    if(!SPELL||!f){ hide(); return; }
+    var i=f.getAttribute("data-i"); var text=ltText(f);
+    if(!text){ hide(); return; }
+    apiT("/api/lt",{method:"POST",body:JSON.stringify({text:text,language:"auto"})}).then(function(d){
+      if(!SPELL||document.activeElement!==f){ return; }
+      if(d&&d.ok===false){ hide(); return; }   // LT not started, etc.
+      var ms=(d&&d.matches)||[];
+      var h='<div class="lthd">Grammar check (segment '+esc(String((+i)+1))+'/'+(d&&d.language&&d.language.code?esc(d.language.code):'auto')+'）<span class="x" title="Close">×</span></div>';
+      if(!ms.length){ h+='<div class="ltnone">No issues.</div>'; }
+      else{ h+=ms.slice(0,20).map(function(m){
+        var sug=((m.replacements||[]).slice(0,3).map(function(r){return r.value;}).join(" / "));
+        return '<div class="ltitem">'+esc(m.message||"")+(sug?(' <span class="ltsug">→ '+esc(sug)+'</span>'):'')+'</div>';
+      }).join(""); }
+      bar.innerHTML=h; bar.hidden=false;
+    }).catch(function(){ hide(); });
+  }
+  document.addEventListener("input",function(e){ var f=e.target.closest&&e.target.closest(".jaedit"); if(!f||!SPELL)return; clearTimeout(t); t=setTimeout(function(){run(f);},700); });
+  document.addEventListener("focusin",function(e){ var f=e.target.closest&&e.target.closest(".jaedit"); if(f&&SPELL)run(f); });
+  bar.addEventListener("click",function(e){ if(e.target.closest(".x"))hide(); });
+})();
+// Option2: Japanese=Semi-automatic Claude check. check-todo auto-updates 2 seconds after the target field loses focus (when SPELL, silently).
+// -> No manual “Export” needed. Claude checks check-todo -> check-done.jsonl -> “Apply results” shows the ⚠.
+(function(){
+  function artName(){return (typeof ART!=="undefined"&&ART)||(window.__KT&&window.__KT.doc)||"untitled";}
+  var at=null;
+  document.addEventListener("focusout",function(e){
+    if(!SPELL)return; var f=e.target.closest&&e.target.closest(".jaedit"); if(!f)return;
+    clearTimeout(at); at=setTimeout(function(){
+      var items=[]; for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue; var ja=(jaValue(i)||""); if(!ja)continue; items.push({i:i,en:plain(SEG[i].en),ja:ja}); }
+      if(!items.length)return;
+      apiT("/api/check-todo",{method:"POST",body:JSON.stringify({art:artName(),items:items})}).then(function(){}).catch(function(){});
+    },2000);
+  });
+})();
+// Spell/grammar check(B): Export / apply results / show ⚠. Claude check results are untrusted data -> title attribute(Plain)displayed with = no XSS.
+var CHECKS={};
+function _chkTitle(arr){return (arr||[]).map(function(x){return (x.field==="en"?"EN":"JA")+": "+(x.msg||"")+(x.suggest?(" → "+x.suggest):"");}).join("\n");}
+function paintChecks(){
+  var rows=document.getElementById("rows"); if(!rows)return;
+  Array.prototype.forEach.call(rows.querySelectorAll("tr[data-i]"),function(tr){
+    var old=tr.querySelector(".chkbadge"); if(old)old.remove();
+    if(!SPELL)return;
+    var c=CHECKS[+tr.dataset.i]; if(!c||!c.length)return;
+    var cell=tr.querySelector("td.idx")||tr.firstElementChild; if(!cell)return;
+    var b=document.createElement("span"); b.className="chkbadge"; b.textContent="⚠"; b.title=_chkTitle(c);
+    cell.appendChild(b);
+  });
+}
+(function(){ if(typeof render==="function"){var _r=render; render=function(){var x=_r.apply(this,arguments); try{paintChecks();}catch(e){} return x;};} })();
+(function(){
+  function artName(){return (typeof ART!=="undefined"&&ART)||(window.__KT&&window.__KT.doc)||"untitled";}
+  var ex=document.getElementById("spellexport"), ap=document.getElementById("spellapply");
+  if(ex)ex.addEventListener("click",function(){
+    var items=[]; for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue; items.push({i:i, en:plain(SEG[i].en), ja:(jaValue(i)||"")}); }
+    apiT("/api/check-todo",{method:"POST",body:JSON.stringify({art:artName(),items:items})})
+      .then(function(d){ alert(d&&d.ok?("Exported for checking ("+d.count+"items):\n"+d.path+"\n\n Check with Claude -> in the same folder <Name>Create .check-done.jsonl -> “Apply results.”"):("Export failed: "+((d&&d.error)||"Unknown"))); })
+      .catch(function(e){ alert("Communication error: "+e); });
+  });
+  if(ap)ap.addEventListener("click",function(){
+    apiT("/api/check-done?art="+encodeURIComponent(artName()))
+      .then(function(d){ CHECKS={}; var n=0; ((d&&d.rows)||[]).forEach(function(r){ if(r&&typeof r.i==="number"){CHECKS[r.i]=r.issues||[]; if((r.issues||[]).length)n++;} }); paintChecks(); alert(n?(n+" segments have issues (hover the ⚠ for details)"):"There were no issues (or the result file was not created)"); })
+      .catch(function(e){ alert("Communication error: "+e); });
+  });
+})();
+// ===== TEP final check (QA) popup: unconfirmed/Untranslated, numeric tags, LanguageTool, Claude check =====
+// Untrusted result text (LT/Claude’s notes) are inserted via textContent = no render XSS path.
+(function(){
+  var panel=document.getElementById("qapanel"); if(!panel)return;
+  function artName(){return (typeof ART!=="undefined"&&ART)||(window.__KT&&window.__KT.doc)||"untitled";}
+  function openPanel(){panel.hidden=false;}
+  function closePanel(){panel.hidden=true;}
+  function qstat(t){var e=document.getElementById("qastat");if(e)e.textContent=t||"";}
+  function clearResult(){var r=document.getElementById("qaresult");if(r)r.innerHTML="";}
+  function snippet(s,n){s=String(s==null?"":s).replace(/\{\d+\}/g," ").replace(/\s+/g," ").trim();n=n||48;return s.length>n?s.slice(0,n)+"…":s;}
+  function flat(i){return String(jaValue(i)||"").replace(/\{\d+\}/g," ").replace(/\s+/g," ").trim();}
+  // Jump to the matching segment (clear filter -> render -> scroll -> brief highlight)
+  function jumpToSeg(i){
+    state.cat="all"; if(state.bands&&state.bands.clear)state.bands.clear();
+    state.editedOnly=false; state.confirmedOnly=false; state.qaOnly=false; state.q="";
+    try{document.querySelectorAll("#catseg button").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.cat==="all"));});}catch(e){}
+    try{document.querySelectorAll("#bandchips button").forEach(function(b){b.setAttribute("aria-pressed","false");});}catch(e){}
+    ["editedonly","confirmedonly","qaonly"].forEach(function(id){var el=document.getElementById(id);if(el)el.checked=false;});
+    var qel=document.getElementById("q"); if(qel)qel.value="";
+    try{render();}catch(e){}
+    var tr=document.querySelector('#rows tr[data-i="'+i+'"]');
+    if(tr){ try{tr.scrollIntoView({block:"center",behavior:"smooth"});}catch(e){}
+      tr.classList.remove("qaflash"); void tr.offsetWidth; tr.classList.add("qaflash"); }
+  }
+  // Results section (rows: [{i,text}]. text is inserted via textContent = safe)
+  function addSection(title, rows){
+    var box=document.getElementById("qaresult"); if(!box)return;
+    var sec=document.createElement("div"); sec.className="qasec";
+    var hd=document.createElement("div"); hd.className="qasechd"; hd.textContent=title+"： "+rows.length+" items"; sec.appendChild(hd);
+    if(rows.length){ var list=document.createElement("div"); list.className="qalist";
+      rows.forEach(function(r){ var row=document.createElement("div"); row.className="qarow";
+        var j=document.createElement("span"); j.className="qajump"; j.textContent="#"+(r.i+1);
+        j.addEventListener("click",function(){jumpToSeg(r.i);});
+        var t=document.createElement("span"); t.className="qatext"; t.textContent=r.text||"";
+        row.appendChild(j); row.appendChild(t); list.appendChild(row); });
+      sec.appendChild(list);
+    } else { var ok=document.createElement("div"); ok.className="qaok"; ok.textContent="No issues"; sec.appendChild(ok); }
+    box.appendChild(sec);
+  }
+  function addMsg(title,msg){
+    var box=document.getElementById("qaresult"); if(!box)return;
+    var sec=document.createElement("div"); sec.className="qasec";
+    var hd=document.createElement("div"); hd.className="qasechd"; hd.textContent=title; sec.appendChild(hd);
+    var p=document.createElement("div"); p.className="qarow"; var t=document.createElement("span"); t.className="qatext"; t.textContent=msg; p.appendChild(t); sec.appendChild(p);
+    box.appendChild(sec);
+  }
+  function runUnconfUntrans(){
+    var unconf=[],untr=[];
+    for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue;
+      var ja=(jaValue(i)||"").trim();
+      if(!ja)untr.push({i:i,text:snippet(plain(SEG[i].en))});
+      if(!(i in confirms))unconf.push({i:i,text:snippet(ja||plain(SEG[i].en))});
+    }
+    addSection("Unconfirmed", unconf); addSection("Untranslated (empty target)", untr);
+  }
+  function runNumTag(){
+    var rows=[];
+    for(var i=0;i<SEG.length;i++){ if(SEG[i]&&qaFlag(i))rows.push({i:i,text:snippet(plain(SEG[i].en))+"  →  "+snippet(jaValue(i))}); }
+    addSection("Numeric/tag mismatch", rows);
+  }
+  // The target has (tags) not defined in that segment {n} Rows referencing a tag (stray tags from the existing translation)
+  function runOrphanTags(){
+    var rows=[];
+    for(var i=0;i<SEG.length;i++){ var s=SEG[i]; if(!s)continue;
+      var def=s.tags||{}; var ja=jaValue(i)||""; var bad=[];
+      (ja.match(/\{\d+\}/g)||[]).forEach(function(tok){ var n=tok.slice(1,-1); if(!(n in def)&&bad.indexOf(tok)<0)bad.push(tok); });
+      if(bad.length)rows.push({i:i,text:"Undefined tag "+bad.join(" ")+"  ／  "+snippet(ja)});
+    }
+    addSection("Reference to an undefined tag (target)", rows);
+  }
+  // Rows where the English month name (source) and the target’s month (“○Month”) disagree (e.g. a Fuzzy pre-translation reused the previous month)
+  var _ENMON={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,
+              jan:1,feb:2,mar:3,apr:4,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+  var _ENMNAME=["","January","February","March","April","May","June","July","August","September","October","November","December"];
+  var _JAMNAME=["","1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+  function _enMonths(t){var s={},re=/[A-Za-z]{3,9}/g,m;while(m=re.exec(t||"")){var w=m[0].toLowerCase();if(_ENMON.hasOwnProperty(w))s[_ENMON[w]]=1;}return s;}
+  function _jaMonths(t){var s={},re=/(\d{1,2})\s*月/g,m;while(m=re.exec(t||"")){var n=parseInt(m[1],10);if(n>=1&&n<=12)s[n]=1;}return s;}
+  function runMonthCheck(){
+    var rows=[];
+    for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue;
+      var em=_enMonths(plain(SEG[i].en)); var ek=Object.keys(em); if(!ek.length)continue;   // Excluded if the source has no month name
+      var jm=_jaMonths(jaValue(i)||"");
+      var miss=ek.filter(function(n){return !jm[n];});                 // The source’s month is not in the target
+      var extra=Object.keys(jm).filter(function(n){return !em[n];});   // The target’s month is not in the source
+      if(miss.length||extra.length){
+        var en=ek.map(function(n){return _ENMNAME[n];}).join(",");
+        var ja=Object.keys(jm).map(function(n){return _JAMNAME[n];}).join(",")||"(no month notation)";
+        rows.push({i:i,text:"Source: "+en+"  / target: "+ja+"  ／  "+snippet(jaValue(i))});
+      }
+    }
+    addSection("Month name mismatch (English <-> Japanese)", rows);
+  }
+  function runLT(done){
+    var ids=[]; for(var i=0;i<SEG.length;i++){ if(SEG[i]&&flat(i))ids.push(i); }
+    var rows=[], k=0;
+    function fin(){ addSection("LanguageTool grammar check (target)", rows); qstat(""); if(done)done(); }
+    function next(){
+      if(k>=ids.length){ fin(); return; }
+      var i=ids[k++]; qstat("LanguageTool checking "+k+"/"+ids.length);
+      apiT("/api/lt",{method:"POST",body:JSON.stringify({text:flat(i),language:"auto"})}).then(function(d){
+        if(d&&d.ok===false){ qstat(""); addMsg("LanguageTool grammar check (target)","LanguageTool is not running (start LT with the startup bat, then retry)."); if(done)done(); return; }
+        var ms=(d&&d.matches)||[];
+        if(ms.length){ var msg=ms.slice(0,5).map(function(m){ var sug=((m.replacements||[]).slice(0,2).map(function(r){return r.value;}).join(" / ")); return (m.message||"")+(sug?(" → "+sug):""); }).join("  ／  ");
+          rows.push({i:i,text:msg}); }
+        next();
+      }).catch(function(){ next(); });
+    }
+    if(!ids.length){ fin(); return; }
+    next();
+  }
+  function exportClaude(){
+    var items=[]; for(var i=0;i<SEG.length;i++){ if(!SEG[i])continue; items.push({i:i,en:plain(SEG[i].en),ja:(jaValue(i)||"")}); }
+    var instr="each item’s ja(Translation) check: typos, grammar, unnatural phrasing, target improvements, and terminology consistency (source en UI terms / product names with Product/whether it follows the Glossary). Also en spelling/grammar as needed."
+      +'Results are in the same folder’s <safe>one line at a time into .check-done.jsonl {"i":index,"issues":[{"field":"ja|en","msg":"Issue","suggest":"Suggested fix"}]} export (items with no issue are not written). Processed locally without external send.';
+    qstat("Exporting for Claude check...");
+    apiT("/api/check-todo",{method:"POST",body:JSON.stringify({art:artName(),items:items,instructions:instr})})
+      .then(function(d){ qstat(""); addMsg("Japanese/Target/Terms (Claude check)", (d&&d.ok)?("Exported for checking ("+d.count+" items). Check with Claude -> check-done.jsonl in the same folder -> click “Apply results (Claude)” below."):("Export failed:"+((d&&d.error)||"Unknown"))); })
+      .catch(function(e){ qstat(""); addMsg("Japanese/Target/Terms (Claude check)","Communication error: "+e); });
+  }
+  function applyClaude(){
+    apiT("/api/check-done?art="+encodeURIComponent(artName())).then(function(d){
+      if(typeof CHECKS!=="undefined")CHECKS={}; var n=0, rows=[];
+      ((d&&d.rows)||[]).forEach(function(r){ if(r&&typeof r.i==="number"){ if(typeof CHECKS!=="undefined")CHECKS[r.i]=r.issues||[];
+        if((r.issues||[]).length){ n++; rows.push({i:r.i, text:(r.issues||[]).map(function(x){return (x.field==="en"?"EN":"JA")+": "+(x.msg||"")+(x.suggest?(" → "+x.suggest):"");}).join("  ／  ")}); } } });
+      try{paintChecks();}catch(e){}
+      clearResult(); addSection("Claude check issues", rows);
+      qstat(n?("⚠ "+n+" segments have issues (hover the ⚠ in the table for details)"):"No issues (or check-done not created).");
+    }).catch(function(e){ qstat("Communication error: "+e); });
+  }
+  function runFinalCheck(){
+    clearResult(); qstat("");
+    if(document.getElementById("qa_unconf").checked)runUnconfUntrans();
+    if(document.getElementById("qa_numtag").checked)runNumTag();
+    if(document.getElementById("qa_tags")&&document.getElementById("qa_tags").checked)runOrphanTags();
+    if(document.getElementById("qa_month")&&document.getElementById("qa_month").checked)runMonthCheck();
+    var after=function(){ if(document.getElementById("qa_claude").checked)exportClaude(); };
+    if(document.getElementById("qa_lt").checked)runLT(after); else after();
+  }
+  var b;
+  if(b=document.getElementById("qabtn"))b.addEventListener("click",function(){panel.hidden?openPanel():closePanel();});
+  if(b=document.getElementById("qaclose"))b.addEventListener("click",closePanel);
+  if(b=document.getElementById("qarun"))b.addEventListener("click",runFinalCheck);
+  if(b=document.getElementById("qaapply"))b.addEventListener("click",applyClaude);
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&!panel.hidden)closePanel(); });
+  (function(){var hd=document.getElementById("qahd");if(!hd)return;var drag=false,dx=0,dy=0;
+    hd.addEventListener("mousedown",function(e){if(e.target&&e.target.id==="qaclose")return;var r=panel.getBoundingClientRect();drag=true;dx=e.clientX-r.left;dy=e.clientY-r.top;panel.style.right="auto";panel.style.left=r.left+"px";panel.style.top=r.top+"px";e.preventDefault();});
+    document.addEventListener("mousemove",function(e){if(!drag)return;panel.style.left=Math.max(0,Math.min(window.innerWidth-60,e.clientX-dx))+"px";panel.style.top=Math.max(0,Math.min(window.innerHeight-40,e.clientY-dy))+"px";});
+    document.addEventListener("mouseup",function(){drag=false;});})();
+})();
+// ===== Translation history pane (click a row to show that source’s past translations + update timestamps) =====
+function fmtDate(d){
+  if(!d)return "Date/time unknown";
+  const m=/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})/.exec(d);
+  return m?`${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}`:d;
+}
+// Translation history pane: 5 at first; “Show more” expands 5 at a time
+let _histAll=[], _histShown=5, _histSrcEn="";
+function renderHistory(i){
+  const src=document.getElementById("histsrc");
+  const s=SEG[i];
+  _histSrcEn=s?plain(s.en):"";
+  src.textContent=s?("“"+_histSrcEn+"”"):"";
+  const hist=(s&&s.hist)||[];
+  // MT item first, the rest in engine order (candidates=By similarity descending / version history=keep (by date descending)
+  _histAll=hist.slice().sort((a,b)=>(!!a.mt!==!!b.mt)?(a.mt?-1:1):0);
+  _histShown=5;
+  paintHistory();
+}
+// Word-level LCS diff (old=Past, new=current). Tokens also preserve whitespace.
+function wdiff(oldS,newS){
+  var a=(oldS||"").split(/(\s+)/), b=(newS||"").split(/(\s+)/);
+  var n=a.length, m=b.length, i, j;
+  var dp=[]; for(i=0;i<=n;i++){dp[i]=new Array(m+1); for(j=0;j<=m;j++)dp[i][j]=0;}
+  for(i=n-1;i>=0;i--)for(j=m-1;j>=0;j--){dp[i][j]=(a[i]===b[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);}
+  var out=[]; i=0; j=0;
+  while(i<n&&j<m){
+    if(a[i]===b[j]){out.push(["eq",a[i]]);i++;j++;}
+    else if(dp[i+1][j]>=dp[i][j+1]){out.push(["del",a[i]]);i++;}   // Past only (shown as is, authoritative)
+    else{out.push(["ins",b[j]]);j++;}                              // Current only (new = strikethrough)
+  }
+  while(i<n){out.push(["del",a[i]]);i++;}
+  while(j<m){out.push(["ins",b[j]]);j++;}
+  return out;
+}
+// Past English(pastEn=Authoritative)and the current source(curEn)diff HTML. New on the current side/Strikethrough changed words. esc all fragments()。
+function diffEnHTML(pastEn,curEn){
+  if(!pastEn)return "";
+  if(!curEn||pastEn===curEn)return esc(pastEn);
+  return wdiff(pastEn,curEn).map(function(t){
+    var s=esc(t[1]);
+    return (t[0]==="ins")?('<del class="hadd">'+s+'</del>'):s;
+  }).join("");
+}
+function paintHistory(){
+  const body=document.getElementById("histbody");
+  if(!_histAll.length){body.innerHTML='<div class="histhint">There are no past translations for this source yet (they accumulate once written back after TEP Confirm).</div>';return;}
+  const shown=_histAll.slice(0,_histShown);
+  const firstDated=shown.findIndex(r=>!r.mt&&r.pct==null);  // “Latest” badge only for version history
+  let h='<div class="histlist">'+shown.map((r,idx)=>{
+    let label;
+    if(r.mt)label='<span class="mtlabel">MT</span>';
+    else if(r.pct!=null)label='<span class="pctlabel">'+r.pct+'%</span>';
+    else label=fmtDate(r.date);
+    const badge=(idx===firstDated)?'<span class="badge-latest">Latest</span>':'';
+    const pastEn=(r.en!=null?r.en:_histSrcEn);  // Candidates are matched TM source; version history is this source
+    const enHtml=diffEnHTML(pastEn,_histSrcEn);  // Past=authoritative, new on current/Strikethrough changed words
+    const enLine=enHtml?('<div class="hsrc">'+enHtml+'</div>'):'';
+    return '<div class="histitem'+(idx===firstDated?' latest':'')+'"><div class="meta">'+label+badge+'</div>'+enLine+'<div class="tgt">'+esc(r.ja||"")+'</div></div>';
+  }).join("")+'</div>';
+  const remain=_histAll.length-_histShown;
+  if(remain>0)h+='<button type="button" id="histmore" class="histmore">Show more (remaining '+remain+' items)</button>';
+  body.innerHTML=h;
+  const mb=document.getElementById("histmore");
+  if(mb)mb.onclick=function(){_histShown+=5;paintHistory();};
+}
+// ===== Terms pane (shows related terms + live registration of the selected word) =====
+const KTX=(window.__KT||{served:false,token:"",doc:"",project:""});
+let selRow=-1;
+function apiT(path,opts){opts=opts||{};opts.headers=Object.assign({"X-KT-Token":KTX.token,"Content-Type":"application/json"},opts.headers||{});return fetch(path,opts).then(r=>r.json());}
+function attq(s){return esc(String(s==null?"":s)).replace(/"/g,"&quot;");}
+function renderTerms(i){
+  selRow=i;
+  var en=plain(SEG[i].en), ja=jaValue(i)||"";
+  var srcEl=document.getElementById("termsrc");if(srcEl)srcEl.textContent=en?('「'+(en.length>30?en.slice(0,30)+'…':en)+'」'):"";
+  function draw(list){
+    var h='';
+    h+='<div class="tpseg"><div class="tpk">Source (EN), select and send to the ↓ form</div><div class="tpen" id="tp-en">'+esc(en)+'</div>';
+    h+='<div class="tpk">Target (JA), select and send to the ↓ form</div><div class="tpja" id="tp-ja">'+(esc(ja)||'<span class="histhint">(not entered)</span>')+'</div></div>';
+    h+='<div class="tpadd"><div class="tpk">Add to Glossary (sentence / phrase / word)</div>';
+    h+='<input id="termsel-en" placeholder="Source (EN)">';
+    h+='<input id="termtgt" placeholder="Target (JA)">';
+    h+='<input id="termnote" placeholder="Note (optional)">';
+    h+='<button class="termaddbtn" id="termaddbtn" type="button">+ Add to Glossary</button></div>';
+    if(list&&list.length){
+      h+='<div class="tpk">Terms for this source (EN/JA editable)</div><div class="termlist">'+list.map(function(t){
+        var id=t.id||"", s=(t.source!=null?t.source:(t.en||"")), tg=(t.target!=null?t.target:(t.ja||""));
+        var editable=(id&&KTX.served);
+        return '<div class="termitem" data-id="'+attq(id)+'">'
+          +'<input class="te-en" value="'+attq(s)+'"'+(editable?'':' readonly')+'>'
+          +'<input class="te-ja" value="'+attq(tg)+'"'+(editable?'':' readonly')+'>'
+          +'<div class="te-act">'+(editable?'<button class="te-save" type="button" title="EN/Save JA">Save</button><button class="te-del" type="button" title="Delete term">Delete</button>':'<span class="histhint">Local</span>')+'</div>'
+          +'</div>';
+      }).join("")+'</div>';
+    } else { h+='<div class="termhint">No terms match this source. Source/Select target text to register it from the form above.</div>'; }
+    var body=document.getElementById("termbody");if(body)body.innerHTML=h;
+  }
+  if(KTX.served){apiT("/api/terms?seg="+encodeURIComponent(en)).then(function(d){draw((d&&d.rows)||[]);}).catch(function(){draw(SEG[i].glossary||[]);});}
+  else {draw(SEG[i].glossary||[]);}
+}
+// Table(Body)select a word -> to the Add form’s EN
+document.getElementById("rows").addEventListener("mouseup",function(e){
+  if(!KTX.served)return;
+  var sel=(window.getSelection?window.getSelection().toString():"").trim();
+  if(sel&&sel.length<=120){
+    var tr=e.target.closest("tr");if(tr&&tr.dataset.i)selRow=+tr.dataset.i;
+    var a=document.getElementById("termsel-en");if(a)a.value=sel;
+  }
+});
+// Inside the Terms pane: Source/Select target -> feed into form, add/Save/Delete (delegated)
+(function(){var tb=document.getElementById("termbody");if(!tb)return;
+  tb.addEventListener("mouseup",function(e){
+    var sel=(window.getSelection?window.getSelection().toString():"").trim();if(!sel)return;
+    if(e.target.closest("#tp-en")){var a=document.getElementById("termsel-en");if(a)a.value=sel;}
+    else if(e.target.closest("#tp-ja")){var b=document.getElementById("termtgt");if(b)b.value=sel;}
+  });
+  tb.addEventListener("click",function(e){
+    if(!KTX.served)return;
+    if(e.target.closest("#termaddbtn")){
+      var src=(document.getElementById("termsel-en").value||"").trim();if(!src)return;
+      var rec={source:src,target:document.getElementById("termtgt").value,note:document.getElementById("termnote").value,
+               example:(selRow>=0?plain(SEG[selRow].en):""),doc:(KTX.doc||ART),project:(KTX.project||"")};
+      var btn=e.target.closest("#termaddbtn");btn.disabled=true;
+      apiT("/api/term-save",{method:"POST",body:JSON.stringify(rec)}).then(function(){if(selRow>=0)renderTerms(selRow);}).catch(function(){btn.disabled=false;});
+      return;
+    }
+    var it=e.target.closest(".termitem");if(!it)return;var id=it.getAttribute("data-id");if(!id)return;
+    if(e.target.closest(".te-save")){
+      var rec={id:id,source:it.querySelector(".te-en").value,target:it.querySelector(".te-ja").value};
+      apiT("/api/term-save",{method:"POST",body:JSON.stringify(rec)}).then(function(){if(selRow>=0)renderTerms(selRow);});
+    } else if(e.target.closest(".te-del")){
+      apiT("/api/term-delete",{method:"POST",body:JSON.stringify({id:id})}).then(function(){if(selRow>=0)renderTerms(selRow);});
+    }
+  });
+})();
+document.getElementById("rows").addEventListener("click",e=>{
+  if(e.target.closest(".jaedit")||e.target.closest(".confbox")||e.target.closest(".palette"))return; // Edit/Confirm/Tag insertion stays as is
+  const tr=e.target.closest("tr");if(!tr||!tr.dataset.i)return;
+  document.querySelectorAll("#rows tr.selected").forEach(x=>x.classList.remove("selected"));
+  tr.classList.add("selected");
+  renderHistory(+tr.dataset.i);
+  renderTerms(+tr.dataset.i);
+  try{if(window.__segCh)window.__segCh.postMessage({t:"seg",i:+tr.dataset.i});}catch(_){}
+});
+// Confirm the selected (highlighted) segment with Space/Unconfirm (toggle the Confirm checkbox).
+// While an input field/button, etc. is focused, Space is normal (= excluded). Rows with empty target cannot be confirmed.
+document.addEventListener("keydown",function(e){
+  if(e.key!==" "&&e.code!=="Space")return;
+  if(DISABLED)return;
+  var ae=document.activeElement, tag=ae?((ae.tagName||"").toLowerCase()):"";
+  if(ae&&(tag==="input"||tag==="textarea"||tag==="select"||tag==="button"||tag==="a"||ae.isContentEditable))return;
+  var tr=document.querySelector("#rows tr.selected");
+  if(!tr){var cm=document.querySelector("#rows mark.mark-cur");if(cm)tr=cm.closest("tr");}
+  if(!tr)return;
+  var cb=tr.querySelector(".confbox");
+  if(!cb||cb.disabled)return;
+  e.preventDefault();
+  var di=tr.getAttribute("data-i");
+  cb.checked=!cb.checked;
+  cb.dispatchEvent(new Event("change",{bubbles:true}));   // Reuse the existing Confirm processing (save, propagation, class)
+  var tr2=document.querySelector('#rows tr[data-i="'+di+'"]');   // Restore selection if re-rendered by propagation
+  if(tr2){ document.querySelectorAll("#rows tr.selected").forEach(function(x){x.classList.remove("selected");});
+    tr2.classList.add("selected"); try{tr2.scrollIntoView({block:"nearest"});}catch(_){ } }
+});
+// Enter moves to the next segment (always, including while editing; move only. Shift+Enter is the default for newline, etc.).
+function _visRows(){return Array.prototype.slice.call(document.querySelectorAll("#rows tr[data-i]"));}
+function _caretEnd(el){try{var r=document.createRange();r.selectNodeContents(el);r.collapse(false);var s=getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}}
+function selectSeg(tr, wantEdit){
+  if(!tr)return;
+  document.querySelectorAll("#rows tr.selected").forEach(function(x){x.classList.remove("selected");});
+  tr.classList.add("selected");
+  var i=+tr.dataset.i;
+  try{renderHistory(i);}catch(e){} try{renderTerms(i);}catch(e){}
+  try{if(window.__segCh)window.__segCh.postMessage({t:"seg",i:i});}catch(e){}
+  var f=wantEdit?tr.querySelector(".jaedit"):null;
+  if(f){f.focus();_caretEnd(f);} else { try{tr.scrollIntoView({block:"nearest"});}catch(e){} }
+}
+function gotoNextSeg(){
+  var rows=_visRows();if(!rows.length)return;
+  var ae=document.activeElement, fe=ae&&ae.closest&&ae.closest(".jaedit");
+  var cur=fe?fe.closest("tr"):document.querySelector("#rows tr.selected");
+  var idx=cur?rows.indexOf(cur):-1;
+  var nxt=rows[idx+1];                 // If at the end, undefined -> do nothing
+  if(nxt)selectSeg(nxt, !!fe);
+}
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Enter"||e.altKey||e.shiftKey)return;                         // Shift/Alt+Enter is default (newline, etc.)
+  if(DISABLED)return;
+  if(e.isComposing||e.keyCode===229)return;                                // Enter that confirms IME conversion is excluded
+  var withCtrl=(e.ctrlKey||e.metaKey);                                     // Ctrl/⌘+Enter = Confirm + next (normal Enter only moves)
+  var ae=document.activeElement, tag=ae?((ae.tagName||"").toLowerCase()):"";
+  if(tag==="input"||tag==="textarea"||tag==="select"||tag==="button"||tag==="a")return; // Form elements and buttons are default
+  var fe=ae&&ae.closest&&ae.closest(".jaedit");
+  var curTr=fe?fe.closest("tr"):document.querySelector("#rows tr.selected");
+  if(!curTr)return;                                                        // Only while editing or a row is selected
+  e.preventDefault();
+  if(withCtrl){                                  // Ctrl+Enter: Confirm the current segment, then next
+    var i=+curTr.getAttribute("data-i");
+    if(jaValue(i).trim()&&!(i in confirms)){
+      snapPush();
+      confirms[i]=1;saveConfirms();updateConfirmCount();
+      if(typeof propagateFromConfirm==="function")propagateFromConfirm(i);
+      render();
+      var rows=_visRows(),cur=document.querySelector('#rows tr[data-i="'+i+'"]');
+      var idx=cur?rows.indexOf(cur):-1,nxt=rows[idx+1];
+      if(nxt)selectSeg(nxt,!!fe);
+      return;
+    }
+    // Target empty / already confirmed -> don’t confirm, just move
+  }
+  gotoNextSeg();                                 // Normal Enter (including when Confirm isn’t needed): Move only
+});
+// List of segment indexes currently shown by the filter (common target of Confirm operations)
+function visibleIndices(){
+  const out=[];
+  SEG.forEach((s,idx)=>{if(passFilter(s,idx))out.push(idx);});
+  return out;
+}
+// bulk-confirm every currently visible row that has a target
+document.getElementById("confirmview").addEventListener("click",()=>{
+  var pend=[];visibleIndices().forEach(idx=>{if(jaValue(idx).trim()&&!(idx in confirms))pend.push(idx);});
+  if(!pend.length)return;
+  if(!window.confirm("Unconfirmed among shown "+pend.length+" Confirm all items (with target). Are you sure?"))return;
+  snapPush();pend.forEach(idx=>{confirms[idx]=1;});
+  saveConfirms();updateConfirmCount();render();
+});
+// “Confirm all” in the Confirm column header= Batch-confirm the shown rows/Unconfirm
+function syncConfAll(){
+  const cb=document.getElementById("confall");if(!cb)return;
+  const vis=visibleIndices().filter(i=>jaValue(i).trim());
+  const conf=vis.filter(i=>i in confirms).length;
+  cb.checked=vis.length>0&&conf===vis.length;
+  cb.indeterminate=conf>0&&conf<vis.length;
+  cb.disabled=vis.length===0;
+}
+(function(){var cb=document.getElementById("confall");if(!cb)return;
+  cb.addEventListener("change",function(){
+    var vis=visibleIndices();
+    if(cb.checked){
+      var n=vis.filter(function(i){return jaValue(i).trim()&&!(i in confirms);}).length;
+      if(!window.confirm("among shown "+vis.length+" Confirm all items (new "+n+" items). Are you sure?")){syncConfAll();return;}
+      snapPush();vis.forEach(i=>{if(jaValue(i).trim())confirms[i]=1;});
+    } else {
+      var m=vis.filter(function(i){return i in confirms;}).length;
+      if(!window.confirm("among shown "+m+" Unconfirm all items. Are you sure?")){syncConfAll();return;}
+      snapPush();vis.forEach(i=>{if(i in confirms)delete confirms[i];});
+    }
+    saveConfirms();updateConfirmCount();render();
+  });
+})();
+// LanguageTool start button (server mode; manually start the fixed bat)
+(function(){var b=document.getElementById("ltstart");if(!b)return;
+  if(!(window.__KT&&window.__KT.served))return;
+  b.hidden=false;
+  b.addEventListener("click",function(){b.disabled=true;
+    apiT("/api/start-lt",{method:"POST",body:"{}"}).then(function(d){b.disabled=false;
+      alert(d&&d.ok?(d.already?"LanguageTool is already running (127.0.0.1:8081）":"LanguageTool started (English text checking becomes active in a few seconds)"):("Could not start: "+((d&&d.error)||"Unknown")));
+    }).catch(function(e){b.disabled=false;alert("Communication error: "+e);});
+  });
+})();
+// “Run MT”= Apply the MT in history to the translation field (runMT=shown when false)
+function syncRunMtBtn(){
+  var b=document.getElementById("runmt");if(!b)return;
+  b.hidden=RUNMT;   // Shown when MT was not run
+}
+(function(){var b=document.getElementById("runmt");if(!b)return;
+  b.addEventListener("click",function(){
+    snapPush();
+    var n=0;SEG.forEach((s,i)=>{if(s&&s.st==="mt"){var t=mtText(i);if(t&&!(i in edits)){edits[i]=t;n++;}}});
+    if(!n && !SEG.some(s=>s&&s.st==="mt"&&(s.hist||[]).some(h=>h&&h.mt))){
+      if(typeof toast==="function")toast("No MT available to apply (apply mt-done first)");
+      return;
+    }
+    RUNMT=true;try{localStorage.setItem("dtm-runmt:"+ART,"1");}catch(e){}
+    saveEdits();updateEditedCount();render();
+    if(typeof toast==="function")toast("Applied MT to the translation field ("+n+" items)");
+  });
+})();
+function xesc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+function download(name,text,mime){
+  const blob=new Blob([text],{type:(mime||"text/plain")+";charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+}
+function exportXliff(){
+  const units=SEG.map((s,i)=>{
+    const src=plain(s.en),ed=(i in edits),conf=(i in confirms),tgt=ed?edits[i]:plain(s.ja);
+    let state,sq="";
+    if(conf){state="final";}
+    else if(ed){state="translated";}
+    else if(s.st==="mt"){state="needs-review-translation";sq="mt-suggestion";}
+    else if(s.b==="ICE"||s.b==="100%"){state="translated";sq="exact-match";}
+    else {state="needs-review-translation";sq="fuzzy-match";}
+    const sqattr=(!conf&&!ed&&sq)?` state-qualifier="${sq}"`:"";
+    const note=`TM match: ${s.b} ${s.pct}%`+(s.st==="mt"?" | MT":"")+(ed?" | edited":"")+(conf?" | confirmed":"");
+    return `      <trans-unit id="${i+1}" approved="${(conf||ed)?"yes":"no"}">\n        <source xml:lang="en-US">${xesc(src)}</source>\n        <target xml:lang="ja-JP" state="${state}"${sqattr}>${xesc(tgt)}</target>\n        <note>${xesc(note)}</note>\n      </trans-unit>`;
+  }).join("\n");
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">\n  <file original="${xesc(ART)}" source-language="${(typeof META!=='undefined'&&META&&META.srcLang)?META.srcLang:'en-US'}" target-language="${(typeof META!=='undefined'&&META&&META.tgtLang)?META.tgtLang:'ja-JP'}" datatype="plaintext">\n    <body>\n${units}\n    </body>\n  </file>\n</xliff>\n`;
+  download((ART||"export").replace(/[^\w.-]+/g,"_")+".xliff",xml,"application/xliff+xml");
+}
+document.getElementById("exportxliff").addEventListener("click",exportXliff);
+// ===== Save in progress (save work, restore next time): localStorage + server mode also saves to the server =====
+function _hm(){var d=new Date();function z(n){return (n<10?"0":"")+n;}return z(d.getHours())+":"+z(d.getMinutes());}
+function _full(){var d=new Date();function z(n){return (n<10?"0":"")+n;}return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate())+" "+z(d.getHours())+":"+z(d.getMinutes())+":"+z(d.getSeconds());}
+function _hmOf(full){var m=/(\d{1,2}):(\d{2})(?::\d{2})?\s*$/.exec(String(full||""));return m?(("0"+m[1]).slice(-2)+":"+m[2]):_hm();}
+// Save display = label + HH:MM (tooltip shows full year/month/day/hour/minute/second)
+function setSaved(label, full){var t=document.getElementById("savedat");if(!t)return;full=String(full||"");t.textContent=label+" "+_hmOf(full);t.title=full||label;}
+function saveWIP(){
+  if(DISABLED){return Promise.resolve();}   // Disabled windows don’t save (prevents overwrite)
+  try{localStorage.setItem(LSKEY,JSON.stringify(edits));localStorage.setItem(LSKEY_C,JSON.stringify(confirms));}catch(e){}
+  var tag=document.getElementById("savedat");
+  if(KTX.served){
+    return apiT("/api/save-edits",{method:"POST",body:JSON.stringify({art:ART,edits:edits,confirms:confirms,propagated:propagated})})
+      .then(function(d){if(tag){if(d&&d.ok){setSaved("Saved",d.savedAt||_full());}else{tag.textContent="Save failed (saved locally)";tag.title="";}}return d;})
+      .catch(function(){if(tag)setSaved("Save (local only)",_full());});
+  } else { if(tag)setSaved("Save (local)",_full()); return Promise.resolve(); }
+}
+// Collect entries for TM write-back (confirmedOnly=true means confirmed only, approved)
+function collectTepEntries(confirmedOnly){
+  var entries=[];
+  for(var i=0;i<SEG.length;i++){
+    if(!SEG[i])continue;
+    var isConf=(i in confirms);
+    if(confirmedOnly && !isConf)continue;
+    var ja=(jaValue(i)||"").trim(); if(!ja)continue;
+    entries.push({en:plain(SEG[i].en), ja:ja, srctm:(SEG[i].srctm||""),
+      status:(isConf?"approved":"notapproved"),
+      prev:(i>0?plain(SEG[i-1].en):""), next:(i+1<SEG.length?plain(SEG[i+1].en):"")});
+  }
+  return entries;
+}
+// Save in progress/for Save and close: If there is an edit or Confirm, ask “Save changes to the TM?”,
+// “Yes” means confirmed only(approved)write back to the matched source TM (does not mark Done). Then after() Run.
+function maybeWriteTMThen(after){
+  function done(){ if(after)after(); }
+  if(!(KTX.served && KTX.doc && window.parent && window.parent!==window)){ done(); return; }
+  if(!(editedCount()>0 || confirmedCount()>0)){ done(); return; }   // No TEP work = don’t ask
+  if(!window.confirm("Save changes to the TM?\n (writes confirmed translations back to the matched source TM; unconfirmed are not written back)")){ done(); return; }
+  var entries=collectTepEntries(true);
+  if(!entries.length){
+    try{ if(window.parent&&typeof window.parent.toast==="function") window.parent.toast("No confirmed segments, so nothing was written back to the TM"); }catch(e){}
+    done(); return;
+  }
+  apiT("/api/tep-complete",{method:"POST",body:JSON.stringify({pid:(KTX.pid||""),art:ART,entries:entries,complete:false})})
+    .then(function(d){
+      if(d&&d.ok){var m="Write back to TM: approved "+(d.approved||0)+" the "+((d.written||[]).length)+" to the TM";if(d.routed_to_main)m+="(of which"+d.routed_to_main+"items to Main TM)";
+        try{ if(window.parent&&typeof window.parent.toast==="function") window.parent.toast(m); }catch(e){}}
+      else{ alert("TM write-back failed:"+((d&&d.error)||"Unknown")); }
+      done();
+    }).catch(function(err){ alert("Communication error:"+err); done(); });
+}
+(function(){var b=document.getElementById("savewip");if(b)b.addEventListener("click",function(){maybeWriteTMThen(function(){saveWIP();});});})();
+// TEP window header: Reload / Open in a new tab / Save and close
+(function(){
+  var rl=document.getElementById("winreload");if(rl)rl.addEventListener("click",function(){location.reload();});
+  var nt=document.getElementById("winnewtab");if(nt){nt.setAttribute("href","#");
+    nt.addEventListener("click",function(e){e.preventDefault();
+      var url=location.href;
+      function popup(){var w=Math.min(1600,(window.screen&&screen.availWidth)||1440),h=Math.min(1000,(window.screen&&screen.availHeight)||900);
+        window.open(url,"_blank","noopener,popup,width="+w+",height="+h);}   // Fallback (a thin URL bar remains)
+      if(window.__KT&&window.__KT.served){
+        apiT("/api/open-app",{method:"POST",body:JSON.stringify({url:url})})
+          .then(function(d){ if(!(d&&d.ok)){ alert("Could not open in app mode ("+((d&&d.error)||"Unknown")+"). Opens in a normal separate window."); popup(); } })
+          .catch(function(){ popup(); });
+      } else { popup(); }
+    });}   // App mode = address bar/Bookmark/Tabless, frameless window (maximizes the work area)
+  var sc=document.getElementById("winsaveclose");
+  // “Save and close” is enabled only when shown inside an iframe (real document in server mode)
+  if(sc && KTX.served && KTX.doc && window.parent && window.parent!==window){
+    sc.hidden=false;
+    sc.addEventListener("click",function(){
+      maybeWriteTMThen(function(){
+        Promise.resolve(saveWIP()).then(function(){
+          try{ if(window.parent.closeActiveTEP) window.parent.closeActiveTEP(); }catch(e){}
+        });
+      });
+    });
+  }
+  // “TEP complete”: Individually write confirmed items back to the matched source TM -> project Done -> close the tab
+  var td=document.getElementById("wintepdone");
+  if(td && KTX.served && KTX.doc && window.parent && window.parent!==window){
+    td.hidden=false;
+    td.addEventListener("click",function(){
+      var total=SEG.length;
+      if(total===0){ alert("There are no segments."); return; }
+      var conf=confirmedCount(), unconf=total-conf, qa=qaCount();
+      var msg="All "+total+" Write segments back to the TM (confirmed "+conf+"=approved / unconfirmed "+unconf+"=notapproved）。";
+      if(qa)msg+="\n ⚠ numeric/Suspected tag mismatch "+qa+" items exist (notapproved are also mixed in).";
+      msg+="\n Continue and mark the project Done?";
+      if(!confirm(msg)) return;
+      td.disabled=true;
+      Promise.resolve(saveWIP()).then(function(){
+        var entries=[];
+        for(var i=0;i<SEG.length;i++){
+          if(!SEG[i])continue;
+          var ja=(jaValue(i)||"").trim(); if(!ja)continue;   // Don’t write empty
+          entries.push({en:plain(SEG[i].en), ja:ja, srctm:(SEG[i].srctm||""),
+                        status:((i in confirms)?"approved":"notapproved"),
+                        prev:(i>0?plain(SEG[i-1].en):""), next:(i+1<SEG.length?plain(SEG[i+1].en):"")});
+        }
+        return apiT("/api/tep-complete",{method:"POST",body:JSON.stringify(
+          {pid:(KTX.pid||""),art:ART,entries:entries,total:total})});
+      }).then(function(d){
+        if(d&&d.ok){
+          var m2="TEP complete: approved "+(d.approved||0)+" / notapproved "+(d.notapproved||0)+" the "+((d.written||[]).length)+" to the TMs";
+          if(d.routed_to_main)m2+="(of which"+d.routed_to_main+"items to the Main TM)";
+          if(d.skipped)m2+="/ skip"+d.skipped;
+          if(qa)m2+="/ ⚠ Needs check"+qa+"items";
+          try{ if(window.parent && typeof window.parent.toast==="function") window.parent.toast(m2); }catch(e){}
+          try{ if(window.parent.closeActiveTEP) window.parent.closeActiveTEP(); }catch(e){}
+        } else {
+          td.disabled=false;
+          alert("TEP completion failed:"+((d&&d.error)||"Unknown"));
+        }
+      }).catch(function(err){ td.disabled=false; alert("Communication error:"+err); });
+    });
+  }
+})();
+// Ctrl+S also saves in progress
+document.addEventListener("keydown",function(e){if((e.ctrlKey||e.metaKey)&&(e.key==="s"||e.key==="S")){e.preventDefault();saveWIP();}});
+// Restore from the server-saved copy when opened (server mode).
+// Server(_wip)treat as authoritative and replace local (old: Union merge was dropped because it increased confirmations but was wrong).
+// However, when _wip is not created (savedAt empty), keep local = prevent loss in the first session.
+if(KTX.served){apiT("/api/load-edits?art="+encodeURIComponent(ART)).then(function(d){
+  if(d&&d.ok&&d.savedAt){
+    edits=(d.edits&&typeof d.edits==="object")?d.edits:{};
+    confirms=(d.confirms&&typeof d.confirms==="object")?d.confirms:{};
+    propagated=(d.propagated&&typeof d.propagated==="object")?d.propagated:{};
+    try{localStorage.setItem(LSKEY,JSON.stringify(edits));localStorage.setItem(LSKEY_C,JSON.stringify(confirms));localStorage.setItem(LSKEY_P,JSON.stringify(propagated));}catch(e){}
+    var tag=document.getElementById("savedat");if(tag)setSaved("Last saved",d.savedAt);
+    updateEditedCount();updateConfirmCount();render();
+  }
+}).catch(function(){});}
+// Close tab/Flush the save just before hiding (keepalive). Prevents loss. Server mode only.
+function flushSave(){ if(DISABLED)return; if(!(window.__KT&&window.__KT.served))return;
+  try{ fetch("/api/save-edits",{method:"POST",keepalive:true,
+    headers:{"X-KT-Token":KTX.token,"Content-Type":"application/json"},
+    body:JSON.stringify({art:ART,edits:edits,confirms:confirms,propagated:propagated})}); }catch(e){} }
+window.addEventListener("pagehide",flushSave);
+document.addEventListener("visibilitychange",function(){if(document.visibilityState==="hidden")flushSave();});
+// Save to server immediately on leaving a field (minimizes loss; active window only)
+document.addEventListener("focusout",function(e){ if(DISABLED)return; var f=e.target.closest&&e.target.closest(".jaedit"); if(f){ try{flushSave();}catch(_){ } } });
+// ===== Multiple-instance exclusive control: for the same article only the “latest window” is active, others are disabled (edit/save stopped)=====
+// Note: the hub’s project screen is outside this template = always active. Reference-only pop-out(?view=ref)also excluded.
+function setDisabled(f){
+  if(DISABLED===f)return; DISABLED=f;
+  document.body.classList.toggle("ktdisabled",f);
+  var bar=document.getElementById("ktdisbar");
+  if(f&&!bar){
+    bar=document.createElement("div"); bar.id="ktdisbar";
+    var card=document.createElement("div"); card.className="ktdcard";
+    var ttl=document.createElement("div"); ttl.className="ktdttl";
+    ttl.textContent="Another window is editing (this screen is locked)";
+    var msg=document.createElement("div"); msg.className="ktdmsg";
+    msg.textContent="The edit target is always the “current window.” Bringing this screen to the front (clicking / switching tabs) automatically makes it the edit target and locks the other windows. To prevent overwrite loss from simultaneous editing, only one window is active at a time while editing. Note: a reference pop-out (separate window) used only for search/reference is not locked.";
+    var hint=document.createElement("div"); hint.className="ktdhint";
+    hint.textContent="Note: to keep editing on this screen, click “Edit on this screen.” For tabs you don’t use, click “Close this tab” (if the browser can’t close it automatically, close it manually).";
+    var btns=document.createElement("div"); btns.className="ktdbtns";
+    var cbtn=document.createElement("button"); cbtn.type="button"; cbtn.textContent="Close this tab";
+    cbtn.addEventListener("click",function(){
+      try{window.close();}catch(e){}
+      setTimeout(function(){ if(!window.closed){ hint.textContent="This tab could not be closed automatically. Please close the browser tab manually."; hint.style.color="#ffd7d2"; } },300);
+    });
+    var ebtn=document.createElement("button"); ebtn.type="button"; ebtn.className="ktdsecondary"; ebtn.textContent="Edit on this screen (disable others)";
+    ebtn.addEventListener("click",function(){ if(window.__ktClaim)window.__ktClaim(); });
+    btns.appendChild(cbtn); btns.appendChild(ebtn);
+    card.appendChild(ttl); card.appendChild(msg); card.appendChild(hint); card.appendChild(btns);
+    bar.appendChild(card); document.body.appendChild(bar);
+  }
+  if(bar)bar.style.display=f?"flex":"none";
+  try{render();}catch(e){}
+}
+(function(){
+  if(!(window.__KT&&window.__KT.served))return;               // Editing is server mode only
+  var view=""; try{view=(new URL(location.href)).searchParams.get("view")||"";}catch(e){}
+  if(view==="ref")return;                                      // Reference-only pop-out is excluded
+  var key="dtm-edit:"+((window.__KT.pid||window.__KT.doc||ART)||"demo");   // Per article
+  var ch; try{ch=new BroadcastChannel(key);}catch(e){return;}
+  var myId=Math.random().toString(36).slice(2);
+  var myTs=Date.now();
+  function claim(){ myTs=Date.now();
+    // Make the current window the edit target = pull in the latest content updated by other windows (shared localStorage)
+    try{edits=JSON.parse(localStorage.getItem(LSKEY)||"{}");}catch(e){}
+    try{confirms=JSON.parse(localStorage.getItem(LSKEY_C)||"{}");}catch(e){}
+    try{propagated=JSON.parse(localStorage.getItem(LSKEY_P)||"{}");}catch(e){}
+    try{updateEditedCount();updateConfirmCount();}catch(e){}
+    setDisabled(false);                                        // render at the end()
+    try{ch.postMessage({t:"claim",id:myId,ts:myTs});}catch(e){}
+  }
+  window.__ktClaim=claim;
+  // “Always prioritize the current (focused) window”: when a locked window comes to front, automatically take the edit target and lock the others.
+  // (since search/reference don’t affect editing, ?view=ref’s reference window is excluded = not locked, and search results stay highlighted.)
+  function claimIfCurrent(){ if(DISABLED)claim(); }
+  window.addEventListener("focus",claimIfCurrent);
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible")claimIfCurrent(); });
+  ch.onmessage=function(ev){ var m=ev.data||{}; if(m.t!=="claim"||m.id===myId)return;
+    if(m.ts>myTs||(m.ts===myTs&&m.id>myId)){ setDisabled(true); }         // The other is newer -> disable myself
+    else { try{ch.postMessage({t:"claim",id:myId,ts:myTs});}catch(e){} }  // I’m newer -> claim back (disable the other)
+  };
+  claim();                                                     // Claim as latest on load
+})();
+// Translation / Summary tab switch
+function switchVTab(v){
+  document.getElementById("view-work").hidden=(v!=="work");
+  document.getElementById("view-summary").hidden=(v!=="summary");
+  document.getElementById("vt-work").setAttribute("aria-pressed",String(v==="work"));
+  document.getElementById("vt-summary").setAttribute("aria-pressed",String(v==="summary"));
+  document.body.classList.toggle("summaryview",v==="summary");
+}
+document.querySelectorAll(".vtab").forEach(b=>b.addEventListener("click",()=>switchVTab(b.dataset.v)));
+/* ===== Reference box: Pane drag-and-drop reordering (order saved in localStorage) ===== */
+(function(){
+  var box=document.getElementById("refbox");if(!box)return;
+  var LS="dtm-reforder";
+  function panes(){return Array.prototype.slice.call(box.querySelectorAll(".refpane"));}
+  try{var ord=JSON.parse(localStorage.getItem(LS)||"null");
+    if(ord&&ord.length){ord.forEach(function(p){var el=box.querySelector('.refpane[data-pane="'+p+'"]');if(el)box.appendChild(el);});}
+  }catch(e){}
+  function saveOrder(){try{localStorage.setItem(LS,JSON.stringify(panes().map(function(el){return el.getAttribute("data-pane");})));}catch(e){}}
+  var dragEl=null;
+  box.addEventListener("dragstart",function(e){
+    var hd=e.target.closest(".panehd");if(!hd){return;}
+    dragEl=hd.closest(".refpane");
+    try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain","pane");}catch(_){}
+  });
+  box.addEventListener("dragover",function(e){
+    if(!dragEl)return;var over=e.target.closest(".refpane");if(!over||over===dragEl)return;
+    e.preventDefault();panes().forEach(function(p){p.classList.toggle("dragover",p===over);});
+  });
+  box.addEventListener("drop",function(e){
+    if(!dragEl)return;e.preventDefault();
+    var over=e.target.closest(".refpane");
+    panes().forEach(function(p){p.classList.remove("dragover");});
+    if(over&&over!==dragEl){
+      var r=over.getBoundingClientRect();
+      // Wrap layout: Pointer in the left half of the target pane=Prev, Right half=behind (= free placement horizontally/vertically)
+      var after=((e.clientX-r.left)>r.width/2);
+      box.insertBefore(dragEl, after?over.nextSibling:over);
+      saveOrder();
+    }
+    dragEl=null;
+  });
+  box.addEventListener("dragend",function(){panes().forEach(function(p){p.classList.remove("dragover");});dragEl=null;});
+})();
+/* ===== Reference box/Keep each pane’s size (restored even after restart) ===== */
+(function(){
+  var box=document.getElementById("refbox");if(!box)return;
+  var LSB="dtm-refbox-h", LSP="dtm-refpane-sizes";
+  // The refbox itself grows to fit content, so its height is not fixed (old saved values discarded)
+  try{box.style.height="";localStorage.removeItem(LSB);}catch(e){}
+  // Restore: Each pane’s resized size (width/height; internal scrollbar shown only when content overflows)
+  var sizes={};try{sizes=JSON.parse(localStorage.getItem(LSP)||"{}")||{};}catch(e){sizes={};}
+  Array.prototype.forEach.call(box.querySelectorAll(".refpane"),function(p){
+    var s=sizes[p.getAttribute("data-pane")];
+    if(s){ if(s.w){p.style.width=s.w;p.style.flex="0 0 auto";} if(s.h)p.style.height=s.h; }
+  });
+  var tB=null,tP=null;
+  // Layout (columns) presets: 1 column=3 rows vertical / 2 columns / 3 columns=3 columns across
+  var LSC="dtm-refcols";
+  function setCols(n,clearPanes){
+    n=([1,2,3].indexOf(n)>=0)?n:2;
+    box.className=box.className.replace(/\bcols-\d\b/g,"").replace(/\s+/g," ").trim()+" cols-"+n;
+    Array.prototype.forEach.call(box.querySelectorAll("#refctl button"),function(b){b.setAttribute("aria-pressed",String(+b.getAttribute("data-cols")===n));});
+    if(clearPanes){Array.prototype.forEach.call(box.querySelectorAll(".refpane"),function(p){p.style.width="";p.style.flex="";});savePanes();}
+    try{localStorage.setItem(LSC,String(n));}catch(e){}
+  }
+  function saveBox(){clearTimeout(tB);tB=setTimeout(function(){try{localStorage.setItem(LSB,box.style.height||"");}catch(e){}},300);}
+  function savePanes(){clearTimeout(tP);tP=setTimeout(function(){
+    var o={};Array.prototype.forEach.call(box.querySelectorAll(".refpane"),function(p){
+      // Once width is resized, fix flex so the width is maintained
+      if(p.style.width && p.style.flex!=="0 0 auto")p.style.flex="0 0 auto";
+      o[p.getAttribute("data-pane")]={w:p.style.width||"",h:p.style.height||""};});
+    try{localStorage.setItem(LSP,JSON.stringify(o));}catch(e){}
+  },300);}
+  if(window.ResizeObserver){
+    new ResizeObserver(saveBox).observe(box);
+    var roP=new ResizeObserver(savePanes);
+    Array.prototype.forEach.call(box.querySelectorAll(".refpane"),function(p){roP.observe(p);});
+  }
+  var cols=2;try{cols=parseInt(localStorage.getItem(LSC)||"2",10)||2;}catch(e){}
+  setCols(cols,false);
+  var ctl=document.getElementById("refctl");
+  if(ctl)ctl.addEventListener("click",function(e){var b=e.target.closest("button[data-cols]");if(b)setCols(+b.getAttribute("data-cols"),true);});
+})();
+/* ===== Concordance search pane ===== */
+(function(){
+  var body=document.getElementById("concbody");if(!body)return;
+  if(!KTX.served){body.innerHTML='<div class="histhint">Concordance search is available in server mode (hub).</div>';return;}
+  var CONC=[]; // {path,name,built,checked}
+  (KTX.tms||[]).forEach(function(t){CONC.push({path:t.path,name:t.name,built:false,checked:true});});
+  body.innerHTML=
+    '<div class="concwrap">'
+    +'<div class="concctl">'
+    +'<div class="concdd" id="concdd">'
+    +'<button type="button" class="minibtn concdd-toggle" id="conctmbtn" aria-expanded="false" title="Select the TM to search">TM to search <span id="conctmsum">(0)</span> ▾</button>'
+    +'<div class="concdd-panel" id="conctmpanel" hidden>'
+    +'<div class="concdd-list" id="conctms"></div>'
+    +'<div class="concdd-foot"><button type="button" class="minibtn" id="concadd">+ Add TM</button>'
+    +'<select id="concaddsel" hidden></select></div>'
+    +'</div>'
+    +'</div>'
+    +'<button type="button" class="minibtn" id="concbuild">Create Index</button>'
+    +'</div>'
+    +'<div class="concsearch">'
+    +'<input id="concq" type="search" placeholder="Search terms (multiple, space-separated)">'
+    +'<select id="concfield"><option value="both">EN+JA</option><option value="en">EN only</option><option value="ja">JA only</option></select>'
+    +'<select id="concmode"><option value="and">AND</option><option value="or">OR</option></select>'
+    +'<label class="toggle"><input type="checkbox" id="conccase"> Case-sensitive</label>'
+    +'<label class="toggle"><input type="checkbox" id="concregex"> Regex</label>'
+    +'<button type="button" class="minibtn" id="concgo">Search</button></div>'
+    +'<div id="concresults"><div class="histhint">Select the TM to search (create an Index if needed with “Create Index”), enter the search term, and click “Search.”</div></div>'
+    +'</div>';
+  function updateTMsum(){
+    var s=document.getElementById("conctmsum");if(!s)return;
+    s.textContent="("+CONC.filter(function(t){return t.checked;}).length+"/"+CONC.length+")";
+  }
+  function renderTMs(){
+    var el=document.getElementById("conctms");
+    if(el){
+      if(!CONC.length){el.innerHTML='<div class="histhint">No TM to search. Add one with “+ Add TM.”</div>';}
+      else{el.innerHTML=CONC.map(function(t,i){
+        return '<label class="conctm"><input type="checkbox" data-i="'+i+'" '+(t.checked?'checked':'')+'> '
+          +'<span class="cn">'+esc(t.name)+'</span>'
+          +'<span class="cb '+(t.built?'ok':'no')+'">'+(t.built?'Index:✓':'Index:Pending')+'</span>'
+          +'<span class="cx" data-rm="'+i+'" title="Remove from the list">×</span></label>';
+      }).join("");}
+    }
+    updateTMsum();
+  }
+  function refreshStatus(){
+    var paths=CONC.map(function(t){return t.path;}).join("\n");
+    if(!paths){renderTMs();return;}
+    apiT("/api/conc-status?tms="+encodeURIComponent(paths)).then(function(d){
+      var by={};((d&&d.rows)||[]).forEach(function(r){by[r.path.toLowerCase()]=r.built;});
+      CONC.forEach(function(t){t.built=!!by[t.path.toLowerCase()];});
+      renderTMs();
+    }).catch(renderTMs);
+  }
+  document.getElementById("conctms").addEventListener("click",function(e){
+    var rm=e.target.closest(".cx");if(rm){e.preventDefault();CONC.splice(+rm.getAttribute("data-rm"),1);renderTMs();return;}
+    var cb=e.target.closest("input[type=checkbox]");if(cb){CONC[+cb.getAttribute("data-i")].checked=cb.checked;updateTMsum();}
+  });
+  // Open/close the search-target TM dropdown (fixed-position overlay = not clipped by the pane’s overflow)
+  (function(){
+    var btn=document.getElementById("conctmbtn"),panel=document.getElementById("conctmpanel");if(!btn||!panel)return;
+    function place(){var r=btn.getBoundingClientRect();panel.style.position="fixed";panel.style.left=r.left+"px";panel.style.top=(r.bottom+4)+"px";}
+    function openP(){place();panel.hidden=false;btn.setAttribute("aria-expanded","true");}
+    function closeP(){panel.hidden=true;btn.setAttribute("aria-expanded","false");}
+    btn.addEventListener("click",function(e){e.stopPropagation();if(panel.hidden)openP();else closeP();});
+    document.addEventListener("click",function(e){if(!panel.hidden&&!panel.contains(e.target)&&e.target!==btn)closeP();});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden)closeP();});
+    window.addEventListener("resize",function(){if(!panel.hidden)closeP();});
+    document.addEventListener("scroll",function(e){if(!panel.hidden&&!panel.contains(e.target))closeP();},true);
+  })();
+  document.getElementById("concadd").addEventListener("click",function(){
+    var sel=document.getElementById("concaddsel");
+    apiT("/api/tm-list").then(function(d){
+      var have={};CONC.forEach(function(t){have[t.path.toLowerCase()]=1;});
+      var avail=((d&&d.rows)||[]).filter(function(r){return r.exists&&!have[r.path.toLowerCase()];});
+      if(!avail.length){toastC("No TM available to add");return;}
+      sel.innerHTML='<option value="">(select a TM and add)</option>'+avail.map(function(r){return '<option value="'+esc(r.path)+'">'+esc(r.name+" ["+r.role+"]")+'</option>';}).join("");
+      sel.hidden=false;sel.focus();
+    });
+  });
+  document.getElementById("concaddsel").addEventListener("change",function(){
+    var p=this.value;if(p){var n=p.split(/[\\\/]/).pop();CONC.push({path:p,name:n,built:false,checked:true});}
+    this.hidden=true;refreshStatus();
+  });
+  document.getElementById("concbuild").addEventListener("click",function(){
+    var targ=CONC.filter(function(t){return t.checked&&!t.built;}).map(function(t){return t.path;});
+    if(!targ.length){toastC("No TM needs Index creation (checked but not built)");return;}
+    var b=document.getElementById("concbuild");b.disabled=true;var old=b.textContent;b.textContent="Creating Index...";
+    apiT("/api/conc-build",{method:"POST",body:JSON.stringify({tms:targ})}).then(function(d){
+      b.disabled=false;b.textContent=old;
+      var n=((d&&d.results)||[]).filter(function(r){return r.ok;}).length;
+      toastC("Index created ("+n+"TMs)");refreshStatus();
+    }).catch(function(e){b.disabled=false;b.textContent=old;toastC("Index creation error: "+e);});
+  });
+  // Highlight search hit words in the body (result’s EN/JA cell). Keep the search conditions and use them in renderResults.
+  var _concHL={enRe:null,jaRe:null};
+  function _concRe(tokens,cs,rx){
+    if(!tokens.length)return null;
+    var parts=tokens.map(function(t){if(rx){try{new RegExp(t);return t;}catch(e){return reEsc(t);}}return reEsc(t);});
+    try{return new RegExp("("+parts.join("|")+")",cs?"g":"gi");}catch(e){return null;}
+  }
+  function concHiliteHTML(text,re){
+    var s=String(text==null?"":text);
+    if(!re)return esc(s);
+    var out="",last=0,m;re.lastIndex=0;
+    while((m=re.exec(s))){
+      if(m.index>last)out+=esc(s.slice(last,m.index));
+      out+='<mark class="conc-hit">'+esc(m[0])+'</mark>';
+      last=m.index+m[0].length;if(m[0].length===0)re.lastIndex++;
+    }
+    out+=esc(s.slice(last));
+    return out;
+  }
+  function doSearch(){
+    var tms=CONC.filter(function(t){return t.checked;}).map(function(t){return t.path;});
+    if(!tms.length){toastC("Please select a TM to search");return;}
+    var q=document.getElementById("concq").value;if(!q.trim()){return;}
+    var params="tms="+encodeURIComponent(tms.join("\n"))+"&q="+encodeURIComponent(q)
+      +"&field="+document.getElementById("concfield").value
+      +"&mode="+document.getElementById("concmode").value
+      +"&case="+(document.getElementById("conccase").checked?"1":"0")
+      +"&regex="+(document.getElementById("concregex").checked?"1":"0");
+    // Finalize the highlight regex (EN depending on the field scope/show JA selectively)
+    var _toks=q.trim().split(/\s+/).filter(Boolean);
+    var _cs=document.getElementById("conccase").checked,_rx=document.getElementById("concregex").checked;
+    var _fld=document.getElementById("concfield").value,_re=_concRe(_toks,_cs,_rx);
+    _concHL.enRe=(_fld==="both"||_fld==="en")?_re:null;
+    _concHL.jaRe=(_fld==="both"||_fld==="ja")?_re:null;
+    var rb=document.getElementById("concgo");rb.disabled=true;
+    apiT("/api/conc-search?"+params).then(function(d){rb.disabled=false;renderResults(d);}).catch(function(e){rb.disabled=false;toastC("Search error: "+e);});
+  }
+  function renderResults(d){
+    var box=document.getElementById("concresults");
+    if(!d||d.ok===false){box.innerHTML='<div class="histhint">Cannot search:'+esc((d&&d.error)||"Unknown")+'</div>';return;}
+    var h='';
+    if(d.not_built&&d.not_built.length){h+='<div class="concwarn">There are unbuilt TMs (not searchable):'+esc(d.not_built.join(", "))+'. Please “Create Index.”</div>';}
+    var rows=d.rows||[];
+    if(!rows.length){h+='<div class="histhint">No matching usage examples.</div>';box.innerHTML=h;return;}
+    h+='<div class="conccount">'+rows.length+' items'+(d.truncated?'(truncated at the limit)':'')+'</div>';
+    h+='<table class="conctable"><thead><tr><th>English</th><th>Translation</th><th>TM</th><th>Update</th></tr></thead><tbody>'
+      +rows.map(function(r){return '<tr><td>'+concHiliteHTML(r.en,_concHL.enRe)+'</td><td>'+concHiliteHTML(r.ja,_concHL.jaRe)+'</td><td class="cm">'+esc(r.tm)+'</td><td class="cm">'+esc(fmtDate(r.date))+'</td></tr>';}).join("")
+      +'</tbody></table>';
+    box.innerHTML=h;
+  }
+  function toastC(msg){var box=document.getElementById("concresults");if(box)box.insertAdjacentHTML("afterbegin",'<div class="concwarn">'+esc(msg)+'</div>');}
+  document.getElementById("concgo").addEventListener("click",doSearch);
+  document.getElementById("concq").addEventListener("keydown",function(e){if(e.key==="Enter")doSearch();});
+  renderTMs();refreshStatus();
+})();
+/* ===== Expand each pane/Collapse (toggle at the toolbar’s right end. Collapsed = single header row, click to expand) ===== */
+(function(){
+  function addToggle(pane,hd){
+    if(!pane||!hd||hd.querySelector(".panetoggle"))return;
+    var b=document.createElement("button");
+    b.type="button";b.className="panetoggle";b.textContent="▾";b.title="Collapse";b.setAttribute("draggable","false");
+    b.addEventListener("mousedown",function(e){e.stopPropagation();});
+    b.addEventListener("click",function(e){e.stopPropagation();
+      var c=pane.classList.toggle("collapsed");
+      b.textContent=c?"▸":"▾";b.title=c?"Expand":"Collapse";});
+    hd.appendChild(b);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#refbox .refpane"),function(p){addToggle(p,p.querySelector(".panehd"));});
+  var seg=document.getElementById("segpane");
+  if(seg&&!seg.querySelector(".seghd")){
+    var hd=document.createElement("div");hd.className="panehd seghd";hd.textContent="TEP";
+    seg.insertBefore(hd,seg.firstChild);
+    addToggle(seg,hd);
+  }
+})();
+/* ===== Pane pop-out (separate tab/separate window): TEP standalone / All three Reference panes together ===== */
+(function(){
+  function popURL(view){var u;try{u=new URL(location.href);}catch(e){return location.href;}u.searchParams.set("view",view);return u.toString();}
+  function mkgroup(view,host,label){
+    if(!host)return;
+    var g=document.createElement("span");g.className="popgroup";g.setAttribute("draggable","false");
+    g.addEventListener("mousedown",function(e){e.stopPropagation();});
+    if(label){var l=document.createElement("span");l.className="poplab";l.textContent=label;g.appendChild(l);}
+    [["⧉","Open in a separate window (frameless, large)","popup,width=1400,height=900"],["⧈","Open in a separate window","popup,width=1200,height=800"]].forEach(function(spec){
+      var b=document.createElement("button");b.type="button";b.className="popbtn";b.textContent=spec[0];b.title=spec[1];
+      b.setAttribute("draggable","false");
+      b.addEventListener("mousedown",function(e){e.stopPropagation();});
+      b.addEventListener("click",function(e){e.stopPropagation();window.open(popURL(view),"_blank","noopener"+(spec[2]?","+spec[2]:""));});
+      g.appendChild(b);
+    });
+    if(!host.querySelector(".panetoggle"))g.style.marginLeft="auto";
+    host.appendChild(g);
+  }
+  var seg=document.getElementById("segpane");
+  mkgroup("tep",seg&&seg.querySelector(".seghd"));
+  mkgroup("ref",document.getElementById("refctl"),"3 panes:");
+  var view="";try{view=(new URL(location.href)).searchParams.get("view")||"";}catch(e){}
+  if(view==="tep")document.body.classList.add("kview-tep");
+  else if(view==="ref")document.body.classList.add("kview-ref");
+})();
+/* ===== TEP pane <-> Reference separate window sync (shares the selected segment via same-origin BroadcastChannel) ===== */
+(function(){
+  try{window.__segCh=new BroadcastChannel("dtm-seg:"+((window.__KT&&(window.__KT.pid||window.__KT.doc))||"demo"));}catch(e){return;}
+  window.__segCh.onmessage=function(e){
+    var d=e.data||{};
+    if(d.t==="seg"&&typeof d.i==="number"){ try{renderHistory(d.i);}catch(_){} try{renderTerms(d.i);}catch(_){} }
+    else if(d.t==="req"){ try{ if(typeof selRow!=="undefined"&&selRow>=0)window.__segCh.postMessage({t:"seg",i:selRow}); }catch(_){} }
+  };
+  // The standalone Reference window requests the current selection when opened (the main side responds)
+  try{ if(document.body.classList.contains("kview-ref"))window.__segCh.postMessage({t:"req"}); }catch(_){}
+})();
+/* ===== Make each TEP pane column resizable (drag the header boundary / double-click for default width / width is saved) ===== */
+(function(){
+  var seg=document.getElementById("segpane");if(!seg)return;
+  var table=seg.querySelector("table");if(!table)return;
+  var cols=table.querySelectorAll("colgroup col");
+  var ths=table.querySelectorAll("thead th");
+  if(!cols.length||!ths.length)return;
+  var LS="dtm-segcolw";
+  try{var saved=JSON.parse(localStorage.getItem(LS)||"{}")||{};
+    Array.prototype.forEach.call(cols,function(c){var w=saved[c.className];if(w)c.style.width=w;});}catch(e){}
+  function save(){var o={};Array.prototype.forEach.call(cols,function(c){if(c.style.width)o[c.className]=c.style.width;});try{localStorage.setItem(LS,JSON.stringify(o));}catch(e){}}
+  Array.prototype.forEach.call(ths,function(th,i){
+    if(i>=cols.length-1)return;
+    var h=document.createElement("span");h.className="colresizer";h.title="Adjust column width by dragging (double-click to reset to default)";
+    th.appendChild(h);
+    h.addEventListener("mousedown",function(e){
+      e.preventDefault();e.stopPropagation();
+      var startX=e.clientX, startW=ths[i].offsetWidth;
+      function mm(ev){cols[i].style.width=Math.max(40,startW+(ev.clientX-startX))+"px";}
+      function mu(){document.removeEventListener("mousemove",mm);document.removeEventListener("mouseup",mu);document.body.style.cursor="";save();}
+      document.addEventListener("mousemove",mm);document.addEventListener("mouseup",mu);document.body.style.cursor="col-resize";
+    });
+    h.addEventListener("click",function(e){e.stopPropagation();});
+    h.addEventListener("dblclick",function(e){e.stopPropagation();cols[i].style.width="";save();});
+  });
+  // Column header(thead)sticky position = TEP heading row(.seghd)fit to the actual height of
+  function setSH(){var sh=seg.querySelector(".seghd");if(sh)seg.style.setProperty("--seghd-h",sh.offsetHeight+"px");}
+  setSH();window.addEventListener("load",setSH);
+})();
+/* ===== Edit pane right-click menu: Undo / stays in English / Copy history ===== */
+(function(){
+  var st=document.createElement("style");
+  st.textContent=".ctxmenu{position:fixed;z-index:9999;min-width:180px;max-width:340px;background:var(--panel,#fff);color:var(--fg,#111);border:1px solid var(--border,#ccc);border-radius:8px;box-shadow:0 8px 28px rgba(0,0,0,.22);padding:4px;font-size:13px;display:none}"+
+    ".ctxmenu .mi{padding:6px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
+    ".ctxmenu .mi:hover:not(.disabled):not(.hdr){background:var(--accent,#2563eb);color:#fff}"+
+    ".ctxmenu .mi.disabled{opacity:.45;cursor:default}"+
+    ".ctxmenu .mi.hdr{font-weight:600;cursor:default;opacity:.75;padding:4px 10px 2px}"+
+    ".ctxmenu .sep{height:1px;background:var(--border,#ddd);margin:4px 0}"+
+    ".ctxmenu .sub{max-height:240px;overflow:auto}"+
+    ".ctxmenu .sub .mi{white-space:normal}.ctxmenu .sub .mi small{opacity:.7}";
+  document.head.appendChild(st);
+  var menu=document.createElement("div");menu.className="ctxmenu";document.body.appendChild(menu);
+  var undo={}; // i -> [Past values...]
+  function autoVal(i){return autoJa(i);}
+  function curVal(i){return (i in edits)?edits[i]:autoVal(i);}
+  function pushUndo(i){var s=undo[i]||(undo[i]=[]);var v=curVal(i);if(s.length&&s[s.length-1]===v)return;s.push(v);if(s.length>50)s.shift();}
+  function applyVal(i,val){
+    if(typeof snapPush==="function")snapPush();
+    if(val===autoVal(i))delete edits[i];else edits[i]=val;
+    saveEdits();updateEditedCount();
+    if(i in confirms){delete confirms[i];saveConfirms();updateConfirmCount();}
+    render();
+  }
+  function doUndo(i){var s=undo[i];if(!s||!s.length)return;applyVal(i,s.pop());}
+  function keepEnglish(i){pushUndo(i);applyVal(i,plain(SEG[i].en));}
+  function pasteHist(i,ja){pushUndo(i);applyVal(i,ja||"");}
+  var ctxHist=[];
+  function hide(){menu.style.display="none";menu.innerHTML="";}
+  function show(i,x,y){
+    ctxHist=((SEG[i]&&SEG[i].hist)||[]).slice().sort(function(a,b){return (!!a.mt!==!!b.mt)?(a.mt?-1:1):0;});
+    var canUndo=undo[i]&&undo[i].length>0,h="";
+    h+='<div class="mi'+(canUndo?'':' disabled')+'" data-act="undo">Undo'+(canUndo?' <small>('+undo[i].length+')</small>':'')+'</div>';
+    h+='<div class="mi" data-act="eng">stays in English</div>';
+    var _mt=mtText(i);
+    h+='<div class="mi'+(_mt?'':' disabled')+'" data-act="mt" title="Keep the current target as is and append MT at the end">Insert MT</div>';
+    h+='<div class="sep"></div><div class="mi hdr">Copy history</div>';
+    if(ctxHist.length){
+      h+='<div class="sub">'+ctxHist.map(function(r,k){
+        var p=esc((r.ja||"").slice(0,40))+((r.ja||"").length>40?'…':'');
+        return '<div class="mi" data-act="hist" data-k="'+k+'"><small>'+(r.mt?'MT':(r.pct!=null?r.pct+'%':fmtDate(r.date)))+'</small><br>'+p+'</div>';
+      }).join("")+'</div>';
+    } else { h+='<div class="mi disabled">(no history)</div>'; }
+    menu.innerHTML=h;menu.dataset.i=i;menu.style.display="block";
+    var w=menu.offsetWidth,ht=menu.offsetHeight;
+    if(x+w>innerWidth)x=Math.max(4,innerWidth-w-6);
+    if(y+ht>innerHeight)y=Math.max(4,innerHeight-ht-6);
+    menu.style.left=x+"px";menu.style.top=y+"px";
+  }
+  var rows=document.getElementById("rows");
+  rows.addEventListener("contextmenu",function(e){
+    var field=e.target.closest(".jaedit");if(!field)return;
+    e.preventDefault();show(+field.getAttribute("data-i"),e.clientX,e.clientY);
+  });
+  rows.addEventListener("focusin",function(e){var f=e.target.closest(".jaedit");if(f)pushUndo(+f.getAttribute("data-i"));});
+  menu.addEventListener("click",function(e){
+    var mi=e.target.closest(".mi");if(!mi||mi.classList.contains("disabled")||mi.classList.contains("hdr"))return;
+    var i=+menu.dataset.i,act=mi.getAttribute("data-act");
+    if(act==="undo")doUndo(i);
+    else if(act==="eng")keepEnglish(i);
+    else if(act==="mt"){var t=mtText(i);if(t){pushUndo(i);var cur=curVal(i);applyVal(i,(cur?cur:"")+t);}}
+    else if(act==="hist"){var r=ctxHist[+mi.getAttribute("data-k")];if(r)pasteHist(i,r.ja||"");}
+    hide();e.stopPropagation();
+  });
+  document.addEventListener("click",hide);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")hide();});
+  window.addEventListener("scroll",hide,true);window.addEventListener("resize",hide);
+})();
+/* ===== Summary: File / TM / Project info pane ===== */
+(function(){
+  var body=document.getElementById("metabody");if(!body)return;
+  var M=(typeof META!=="undefined")?META:null;
+  var st=document.createElement("style");
+  st.textContent=".sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}"+
+    ".sumL{display:flex;flex-direction:column;gap:16px;min-width:0}.sumR{min-width:0}"+
+    "@media(max-width:860px){.sumgrid{grid-template-columns:1fr}}"+
+    ".metabody{font-size:13px;line-height:1.6}"+
+    ".metarow{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;padding:6px 0;border-bottom:1px solid var(--hairline,#eee)}"+
+    ".metarow .k{color:var(--muted,#667);font-weight:600}.metarow .v{word-break:break-all}"+
+    ".metapath{font-family:ui-monospace,Consolas,monospace;font-size:12px;opacity:.9}"+
+    ".metatm{margin:3px 0}"+
+    ".metabtn{display:inline-block;margin:2px 0 2px 8px;padding:1px 8px;border:1px solid var(--hairline,#ccc);border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap}"+
+    ".metabtn:hover{background:var(--accent,#2563eb);color:#fff;border-color:transparent}";
+  document.head.appendChild(st);
+  function row(k,v){return '<div class="metarow"><div class="k">'+esc(k)+'</div><div class="v">'+v+'</div></div>';}
+  function folderOf(p){return String(p||"").replace(/[\\\/][^\\\/]*$/,"");}
+  function pathCell(p){ if(!p)return '<span class="metapath">(Unknown)</span>';
+    return '<span class="metapath">'+esc(p)+'</span>'+
+      '<span class="metabtn metaopen" data-path="'+esc(p)+'">📂 Open save location</span>'+
+      '<span class="metabtn metacopy" data-path="'+esc(p)+'">⧉ Copy path</span>';}
+  function draw(){
+    if(!M){body.innerHTML='<div class="histhint">No meta information (possibly a demo version or generated by an old version).</div>';return;}
+    var h="";
+    h+=row("Source file",(M.source&&M.source.name?('<b>'+esc(M.source.name)+'</b><br>'):'')+pathCell(M.source&&M.source.path));
+    if(M.output&&M.output.path)h+=row("Output file",(M.output.name?('<b>'+esc(M.output.name)+'</b><br>'):'')+pathCell(M.output.path));
+    var tms=(M.tms||[]);
+    h+=row("TM used",tms.length?tms.map(function(t){return '<div class="metatm">/<b>'+esc(t.role||"")+'</b>：'+esc(t.name||"")+(t.path?'<br><span class="metapath" style="margin-left:1em">'+esc(t.path)+'</span>':'')+'</div>';}).join(""):'<span class="histhint">(none)</span>');
+    h+=row("Project",'<b>'+esc((M.project&&M.project.name)||"(None)")+'</b>'+((M.project&&M.project.detail)?'<br>'+esc(M.project.detail).replace(/\n/g,"<br>"):""));
+    if(M.generated)h+=row("Generated at",esc(M.generated));
+    body.innerHTML=h;
+  }
+  draw();
+  body.addEventListener("click",function(e){
+    var o=e.target.closest(".metaopen"),c=e.target.closest(".metacopy");
+    if(c){var p=c.getAttribute("data-path");try{navigator.clipboard&&navigator.clipboard.writeText(p);}catch(_){}c.textContent="⧉ Copied";setTimeout(function(){c.textContent="⧉ Copy path";},1200);return;}
+    if(o){var dir=folderOf(o.getAttribute("data-path"));var kt=(window.__KT||{});
+      if(kt.served){fetch("/api/open",{method:"POST",headers:{"Content-Type":"application/json","X-KT-Token":kt.token||""},body:JSON.stringify({path:dir})}).then(function(r){return r.json();}).then(function(d){if(!d||!d.ok){o.textContent="📂 Can’t open";setTimeout(function(){o.textContent="📂 Open save location";},1500);}}).catch(function(){o.textContent="📂 Can’t open";setTimeout(function(){o.textContent="📂 Open save location";},1500);});}
+      else{try{window.open("file:///"+dir.replace(/\\/g,"/").replace(/ /g,"%20"));}catch(_){}try{navigator.clipboard&&navigator.clipboard.writeText(dir);}catch(_){}o.textContent="⧉ Path copied(file://)";setTimeout(function(){o.textContent="📂 Open save location";},1800);}
+      return;}
+  });
+})();
+updateEditedCount();updateConfirmCount();
+computeSummary();renderChips();render();
+</script>

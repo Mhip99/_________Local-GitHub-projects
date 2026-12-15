@@ -1,0 +1,5 @@
+rem Copy this file to _dtm-paths.bat to set per-environment paths (optional, not in Git).
+rem Index cache location (if unset, created locally at %~dp0_Index)
+rem set "CACHE=D:\path\to\Domo Translation Manager\Index"
+rem LanguageTool / JRE location (if unset, %LOCALAPPDATA%\Domo Translation Manager-LT)
+rem set "LTDIR=%LOCALAPPDATA%\Domo Translation Manager-LT"
