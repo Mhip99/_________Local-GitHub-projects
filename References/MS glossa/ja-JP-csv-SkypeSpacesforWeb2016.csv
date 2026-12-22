@@ -1,0 +1,65 @@
+﻿PERMISSION NOTICE
+
+The Microsoft “Terms of Use” (available at the www.microsoft.com website) govern all glossary terms in this document (“Glossary Terms”).  The following supplemental terms and conditions also apply.  If there is any conflict between the Terms of Use and the following terms and conditions, the following terms and conditions will take
+Precedence over the Terms of Use.
+         
+1. No part of the Glossary Terms may be reproduced, adapted, distributed, or transmitted in any form or by any means, electronic, mechanical, or otherwise, including photocopying and entry into an information storage and/or retrieval system, for any purpose without the prior express consent of Microsoft Corporation. 
+
+2. You may use the Glossary Terms in the development of any application software and you may also use the Glossary Terms for personal or non-commercial purposes only without the prior written consent of Microsoft Corporation, and only if all copies contain this Permission Notice and the Microsoft copyright notice in the Terms of Use.         
+                                                                                                                                
+3. You are not permitted to make any modifications, deletions or additions to the Glossary Terms.
+ 
+4. Except as expressly set forth above, Microsoft’s publication of the Glossary Terms does not grant any rights to use, distribute, or implement any technology or intellectual property rights. All rights not expressly granted herein are expressly reserved by Microsoft.
+"Source Term",,"Translation",,"String Category",,"Platform",,"Product",,"Version"
+"Data from {0}",,"{0}からのデータ",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Delayed 15 minutes.",,"15 分の遅延です。",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"More details",,"詳細情報",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"News",,"ニュース",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"No results found.",,"一致する項目はありません。",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"After hours",,"営業時間後",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Percentage change",,"割合の変化",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Price change",,"価格の変化",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"When",,"時間",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+""<a href=""https://go.microsoft.com/fwlink/?linkid=849660"">Image may be subject to copyright</a>"",,""<a href=""https://go.microsoft.com/fwlink/?linkid=849660"">画像は著作権の対象になる場合があります</a>"",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Image",,"画像",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+""<a href=""{0}"">View original</a>"",,""<a href=""{0}"">オリジナルを表示</a>"",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Sorry, we couldn't find anything matching your search term.",,"申し訳ございませんが、検索語句と一致するものが見つかりませんでした。",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Information from {0}",,"{0}からの情報",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Bing Maps",,"Bing Maps",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Confirm location",,"場所を確認します",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Daily",,"毎日",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"{0} to {1}",,"{0} ～ {1}",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Directions",,"ルート",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Hotel",,"ホテル",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Enter a search term (a business name, landmark, zip code, or city) to get more info",,"検索キーワード (会社名、ランドマーク、郵便番号、または市区町村) より詳細な情報を取得するには",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Local business",,"ローカル ビジネス",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Map of {0}",,"{0}の地図",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"No results found.",,"該当するものが見つかりません。",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Open 24 hours",,"24 時間営業",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Open 24 hours a day",,"1 日 24 時間営業します",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Permanently closed",,"完全に閉店",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Restaurant",,"レストラン情報",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"({0} reviews)",,"({0} 件のレビュー)",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"(1 review)",,"(1 件のレビュー)",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"{0}–{1}",,"{0}～{1}",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Tourist attraction",,"観光アトラクション",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Go to website",,"Web サイトに移動",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Data from {0}",,"{0} からのデータ",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"°C",,"°C",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"°F",,"°F",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Feels like",,"体感温度",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"High / Low temperature",,"高温/低温",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Humidity",,"湿度",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Sorry, we couldn't find a forecast for that location.",,"申し訳ございませんが、その場所の予測が見つかりませんでした。",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Chance of precipitation",,"降水の可能性",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Wind",,"風",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"LIVE",,"ライブ",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"views",,"ビュー",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"watching",,"視聴中",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Places",,"場所",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Use this location",,"この場所を使用する",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"We need your location in order to provide accurate results. Use the location we've obtained automatically, or manually set it.",,"正確な結果を提供するためには自分の場所が必要です。自動的に取得した場所を使用するか、手動で設定します。",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+""Note: We store your location to improve queries, subject to our <a href=""https://go.microsoft.com/fwlink/?linkid=862522"" target=""_blank"">Privacy Policy</a> and <a href=""https://go.microsoft.com/fwlink/?linkid=862521"" target=""_blank"">Terms of Use</a>."",,""注: クエリを向上させるために、<a href=""https://go.microsoft.com/fwlink/?linkid=862522"" target=""_blank"">プライバシー ポリシー</a>と<a href=""https://go.microsoft.com/fwlink/?linkid=862521"" target=""_blank"">利用規約</a>に従って、お客さまの場所を保存します。"",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Location",,"場所",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Third party notices",,"サードパーティの通知",,"Text",,"All",,"Skype Spaces for Web 2016",,""
+"Configure Places",,"場所を設定します",,"Text",,"All",,"Skype Spaces for Web 2016",,""
